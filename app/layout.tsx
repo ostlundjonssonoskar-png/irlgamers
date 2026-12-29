@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Inter, Oswald } from "next/font/google";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SITE_DOMAIN, SITE_NAME } from "@/lib/constants";
@@ -24,10 +25,20 @@ const oswald = Oswald({
 
 export const metadata: Metadata = {
   title: {
-    default: `${SITE_NAME} – Filmer`,
+    default: `${SITE_NAME} – Live`,
     template: `%s · ${SITE_NAME}`,
   },
-  description: `Se filmer på ${SITE_NAME}. Streamingsajt för ${SITE_DOMAIN}.`,
+  description: `Titta på livesändningar på ${SITE_NAME}.`,
+  applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({
@@ -45,12 +56,19 @@ export default function RootLayout({
           header={<SiteHeader />}
           footer={
             <footer className="border-t border-[var(--line)] px-4 py-6 text-center text-sm text-[var(--muted)]">
-              {SITE_NAME} · {SITE_DOMAIN}
+              <p>
+                {SITE_NAME} · {SITE_DOMAIN}
+              </p>
+              <p className="mt-2 flex flex-wrap justify-center gap-4">
+                <a href="/installera">Installera appen</a>
+                <a href="/tv">Android TV</a>
+              </p>
             </footer>
           }
         >
           {children}
         </SiteChrome>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

@@ -18,7 +18,7 @@ export default async function SignupPage() {
         <p className="eyebrow">Välkommen till IRLGamers</p>
         <h1 className="display mt-4 text-5xl text-[var(--paper)]">Skapa konto</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Skapa ett konto för att kunna välja en plan och titta på filmerna.
+          Skapa ett konto för att chatta, följa kanaler och sända live. Att titta är gratis.
         </p>
         <div className="mt-6">
           <AuthForm

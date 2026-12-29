@@ -28,19 +28,31 @@ export function MobileMenu({ signedIn, isAdmin = false }: MobileMenuProps) {
         </span>
       </button>
       {open ? (
-        <div className="absolute inset-x-0 top-full border-b border-[var(--line)] bg-[rgba(13,15,12,0.96)] px-4 py-4">
+        <div
+          className="absolute inset-x-0 top-full border-b border-[var(--line)] px-4 py-4"
+          style={{ background: "#0d0f0c" }}
+        >
           <div className="flex flex-col gap-3 text-sm text-[var(--soft)]">
             <Link href="/" onClick={() => setOpen(false)}>
               Hem
             </Link>
-            <Link href="/film" onClick={() => setOpen(false)}>
-              Film
+            <Link href="/kategorier" onClick={() => setOpen(false)}>
+              Kategorier
             </Link>
-            <Link href="/prenumeration" onClick={() => setOpen(false)}>
-              Prenumeration
+            <Link href="/installera" onClick={() => setOpen(false)}>
+              Installera appen
+            </Link>
+            <Link href="/tv" onClick={() => setOpen(false)}>
+              Android TV
             </Link>
             {signedIn ? (
               <>
+                <Link href="/foljer" onClick={() => setOpen(false)}>
+                  Följer
+                </Link>
+                <Link href="/studio" onClick={() => setOpen(false)}>
+                  Gå live
+                </Link>
                 <Link href="/profil" onClick={() => setOpen(false)}>
                   Profil
                 </Link>

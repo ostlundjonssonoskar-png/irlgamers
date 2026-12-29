@@ -17,77 +17,51 @@ export async function SiteHeader() {
         >
           {SITE_NAME}
         </Link>
-        {user ? (
-          <form className="ml-auto min-w-0 flex-1 md:max-w-xs" action="/">
-            <label className="sr-only" htmlFor="header-search">
-              Sök filmer
-            </label>
-            <input
-              id="header-search"
-              name="q"
-              placeholder="Sök filmer"
-              className="h-10 w-full min-w-0 rounded-full border border-[var(--line-strong)] bg-[rgba(241,239,230,0.06)] px-3 text-sm text-[var(--paper)] outline-none placeholder:text-[var(--muted)] sm:px-4"
-            />
-          </form>
-        ) : (
-          <nav className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
-            <Link
-              href="/film"
-              className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)] md:inline"
-            >
-              Film
-            </Link>
-            <Link
-              href="/prenumeration"
-              className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)] md:inline"
-            >
-              Prenumeration
-            </Link>
-            <Link
-              href="/logga-in"
-              className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)] md:inline"
-            >
-              Logga in
-            </Link>
-            <Link
-              href="/skapa-konto"
-              className="btn-primary min-h-10 whitespace-nowrap px-3 text-sm sm:px-4"
-            >
-              Skapa konto
-            </Link>
-          </nav>
-        )}
+        <form className="ml-auto min-w-0 flex-1 md:max-w-xs" action="/">
+          <label className="sr-only" htmlFor="header-search">
+            Sök kanaler
+          </label>
+          <input
+            id="header-search"
+            name="q"
+            placeholder="Sök kanaler"
+            className="h-10 w-full min-w-0 rounded-full border border-[var(--line-strong)] bg-[rgba(241,239,230,0.06)] px-3 text-sm text-[var(--paper)] outline-none placeholder:text-[var(--muted)] sm:px-4"
+          />
+        </form>
         {user ? (
           <nav className="hidden items-center gap-2 md:flex">
-            <Link
-              href="/film"
-              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
-            >
-              Film
+            <Link href="/kategorier" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]">
+              Kategorier
             </Link>
-            <Link
-              href="/prenumeration"
-              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
-            >
-              Prenumeration
+            <Link href="/foljer" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]">
+              Följer
             </Link>
-            <Link
-              href="/profil"
-              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
-            >
+            <Link href="/studio" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--lime)]">
+              Gå live
+            </Link>
+            <Link href="/profil" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]">
               Profil
             </Link>
             {user.isAdmin ? (
-              <Link
-                href="/admin"
-                className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--lime)]"
-              >
+              <Link href="/admin" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--lime)]">
                 Admin
               </Link>
             ) : null}
             <LogoutButton />
           </nav>
-        ) : null}
+        ) : (
+          <nav className="hidden items-center gap-2 md:flex">
+            <Link href="/kategorier" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]">
+              Kategorier
+            </Link>
+            <Link href="/logga-in" className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]">
+              Logga in
+            </Link>
+            <Link href="/skapa-konto" className="btn-primary min-h-10 whitespace-nowrap px-3 text-sm sm:px-4">
+              Skapa konto
+            </Link>
+          </nav>
+        )}
       </div>
     </header>
   );

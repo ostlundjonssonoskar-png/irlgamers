@@ -172,6 +172,68 @@ async function createSchema(): Promise<void> {
     await client.query(
       "CREATE INDEX IF NOT EXISTS password_reset_tokens_expires_at_idx ON password_reset_tokens (expires_at)",
     );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS live_categories (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS live_channels (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+        slug TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        category_id BIGINT REFERENCES live_categories(id) ON DELETE SET NULL,
+        stream_key TEXT NOT NULL UNIQUE,
+        banned BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS live_follows (
+        follower_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (follower_id, channel_id)
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS live_chat_messages (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        deleted BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS live_chat_channel_idx ON live_chat_messages (channel_id, id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS live_channels_category_idx ON live_channels (category_id)",
+    );
+    await client.query(`
+      INSERT INTO live_categories (slug, name, sort_order)
+      VALUES
+        ('fortnite', 'Fortnite', 10),
+        ('just-chatting', 'Just Chatting', 20),
+        ('irl', 'IRL', 30),
+        ('gta-v', 'GTA V', 40),
+        ('minecraft', 'Minecraft', 50),
+        ('counter-strike-2', 'Counter-Strike 2', 60),
+        ('valorant', 'Valorant', 70),
+        ('league-of-legends', 'League of Legends', 80),
+        ('ea-fc', 'EA FC', 90),
+        ('rust', 'Rust', 100)
+      ON CONFLICT (slug) DO NOTHING
+    `);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <p className="eyebrow">IRLGamers-konto</p>
         <h1 className="display mt-4 text-5xl text-[var(--paper)]">Logga in</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Logga in för att se filmerna på IRLGamers.
+          Logga in för att chatta, följa kanaler och sända live.
         </p>
         <div className="mt-6">
           <AuthForm action={loginAction} submitLabel="Logga in" nextPath={nextPath} />

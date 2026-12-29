@@ -260,3 +260,12 @@ select {
 .stream-root {
   font-family: var(--font-inter), "Segoe UI", system-ui, sans-serif;
 }
+
+:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.menu-panel {
+  background: #0d0f0c;
+}

@@ -1,0 +1,23 @@
+logLevel: info
+authMethod: http
+authHTTPAddress: http://127.0.0.1:3000/api/mediamtx/auth?token=local-media-auth
+api: yes
+apiAddress: 127.0.0.1:9997
+rtmp: yes
+rtmpAddress: :1935
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigin: "*"
+hlsAlwaysRemux: yes
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigin: "*"
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts: [127.0.0.1, localhost]
+rtsp: no
+srt: no
+pathDefaults:
+  source: publisher
+
+paths:
+  all_others:

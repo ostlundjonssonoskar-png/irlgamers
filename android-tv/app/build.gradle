@@ -1,0 +1,42 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "se.irlgamers.tv"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "se.irlgamers.tv"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            def store = System.getenv("IRLGAMERS_TV_KEYSTORE")
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv("IRLGAMERS_TV_STORE_PASSWORD")
+                keyAlias System.getenv("IRLGAMERS_TV_KEY_ALIAS") ?: "irlgamers"
+                keyPassword System.getenv("IRLGAMERS_TV_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("IRLGAMERS_TV_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
