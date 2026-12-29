@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 1200 600" role="img" aria-label="Norrskensjägarna">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#123528"/>
+      <stop offset="100%" stop-color="#07140f"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#07140f" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#07140f" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <path d="M0 220 C 180 80, 320 300, 520 140 S 860 260, 1200 90 L 1200 0 L 0 0 Z" fill="#7ad7ff" opacity="0.28"/>
+        <path d="M0 280 C 220 160, 400 340, 640 180 S 980 300, 1200 160" fill="none" stroke="#c8f542" stroke-width="18" opacity="0.7"/>
+        <circle cx="980" cy="120" r="46" fill="#f4f1ea" opacity="0.85"/>
+        <path d="M0 520 L 180 340 L 310 470 L 470 300 L 690 520 Z" fill="#04110c"/>
+        <path d="M520 520 L 760 310 L 980 520 Z" fill="#082018"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  <text x="48" y="488" fill="#c8f542" font-family="DejaVu Sans, sans-serif" font-size="18" letter-spacing="4">ÄVENTYR</text><text x="48" y="530" fill="#f4f1ea" font-family="DejaVu Sans, sans-serif" font-size="48" font-weight="700">Norrskensjägarna</text>
+</svg>

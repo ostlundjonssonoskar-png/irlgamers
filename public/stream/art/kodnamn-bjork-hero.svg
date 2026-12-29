@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1200 600" role="img" aria-label="Kodnamn Björk">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#243524"/>
+      <stop offset="100%" stop-color="#0c120c"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#0c120c" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0c120c" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  <polygon points="40,520 80,340 120,520" fill="#1b2a1b"/>
+<polygon points="130,520 170,310 210,520" fill="#1b2a1b"/>
+<polygon points="220,520 260,280 300,520" fill="#1b2a1b"/>
+<polygon points="310,520 350,250 390,520" fill="#1b2a1b"/>
+<polygon points="400,520 440,340 480,520" fill="#1b2a1b"/>
+<polygon points="490,520 530,310 570,520" fill="#1b2a1b"/>
+<polygon points="580,520 620,280 660,520" fill="#1b2a1b"/>
+<polygon points="670,520 710,250 750,520" fill="#1b2a1b"/>
+<polygon points="760,520 800,340 840,520" fill="#1b2a1b"/>
+<polygon points="850,520 890,310 930,520" fill="#1b2a1b"/>
+<polygon points="940,520 980,280 1020,520" fill="#1b2a1b"/>
+<polygon points="1030,520 1070,250 1110,520" fill="#1b2a1b"/>
+<polygon points="1120,520 1160,340 1200,520" fill="#1b2a1b"/><circle cx="200" cy="120" r="36" fill="#c8f542" opacity="0.5"/>
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  
+</svg>

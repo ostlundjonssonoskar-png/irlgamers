@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1200 600" role="img" aria-label="Stålstaden">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a1d12"/>
+      <stop offset="100%" stop-color="#120c0a"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#120c0a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#120c0a" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <rect x="80" y="210" width="90" height="310" fill="#1b120e"/>
+        <rect x="190" y="140" width="120" height="380" fill="#24160f"/>
+        <rect x="330" y="250" width="80" height="270" fill="#1b120e"/>
+        <rect x="430" y="90" width="150" height="430" fill="#2a1a12"/>
+        <rect x="610" y="180" width="110" height="340" fill="#1b120e"/>
+        <rect x="750" y="120" width="140" height="400" fill="#24160f"/>
+        <rect x="920" y="230" width="100" height="290" fill="#1b120e"/>
+        <g fill="#ff7a3c" opacity="0.8">
+          <rect x="210" y="170" width="16" height="16"/><rect x="246" y="170" width="16" height="16"/>
+          <rect x="460" y="130" width="18" height="18"/><rect x="500" y="130" width="18" height="18"/>
+          <rect x="790" y="160" width="16" height="16"/><rect x="826" y="160" width="16" height="16"/>
+        </g>
+        <circle cx="980" cy="90" r="54" fill="#c8f542" opacity="0.35"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  
+</svg>

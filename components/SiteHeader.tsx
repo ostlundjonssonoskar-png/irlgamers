@@ -32,6 +32,12 @@ export async function SiteHeader() {
         ) : (
           <nav className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
             <Link
+              href="/film"
+              className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)] md:inline"
+            >
+              Film
+            </Link>
+            <Link
               href="/prenumeration"
               className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)] md:inline"
             >
@@ -53,6 +59,12 @@ export async function SiteHeader() {
         )}
         {user ? (
           <nav className="hidden items-center gap-2 md:flex">
+            <Link
+              href="/film"
+              className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
+            >
+              Film
+            </Link>
             <Link
               href="/prenumeration"
               className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"

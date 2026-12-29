@@ -256,3 +256,7 @@ select {
     flex-basis: 176px;
   }
 }
+
+.stream-root {
+  font-family: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+}
