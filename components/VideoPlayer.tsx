@@ -7,9 +7,15 @@ type VideoPlayerProps = {
   src: string;
   title: string;
   poster?: string;
+  maxHeight?: number;
 };
 
-export function VideoPlayer({ src, title, poster }: VideoPlayerProps) {
+export function VideoPlayer({
+  src,
+  title,
+  poster,
+  maxHeight = 2160,
+}: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,29 +39,45 @@ export function VideoPlayer({ src, title, poster }: VideoPlayerProps) {
         return;
       }
 
+      const { default: Hls } = await import("hls.js");
+      if (cancelled) {
+        return;
+      }
+
+      if (Hls.isSupported()) {
+        const instance = new Hls();
+        hls = instance;
+        instance.loadSource(src);
+        instance.attachMedia(video);
+        instance.on(Hls.Events.MANIFEST_PARSED, () => {
+          const ranked = instance.levels
+            .map((level, index) => ({ index, height: level.height || 0 }))
+            .sort((a, b) => a.height - b.height);
+          const allowed = ranked.filter(
+            (level) => level.height === 0 || level.height <= maxHeight,
+          );
+          const chosen = allowed.at(-1) ?? ranked[0];
+          if (chosen) {
+            instance.autoLevelCapping = chosen.index;
+            if (instance.currentLevel > chosen.index) {
+              instance.currentLevel = chosen.index;
+            }
+          }
+        });
+        instance.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) {
+            setError("Kunde inte spela upp videon. Kontrollera att länken fungerar.");
+          }
+        });
+        return;
+      }
+
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = src;
         return;
       }
 
-      const { default: Hls } = await import("hls.js");
-      if (cancelled) {
-        return;
-      }
-      if (!Hls.isSupported()) {
-        setError("Din webbläsare kan inte spela upp HLS-video.");
-        return;
-      }
-
-      const instance = new Hls();
-      hls = instance;
-      instance.loadSource(src);
-      instance.attachMedia(video);
-      instance.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) {
-          setError("Kunde inte spela upp videon. Kontrollera att länken fungerar.");
-        }
-      });
+      setError("Din webbläsare kan inte spela upp HLS-video.");
     }
 
     void attach();
@@ -66,7 +88,7 @@ export function VideoPlayer({ src, title, poster }: VideoPlayerProps) {
       video.removeAttribute("src");
       video.load();
     };
-  }, [src]);
+  }, [src, maxHeight]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_80px_rgba(0,0,0,0.45)]">

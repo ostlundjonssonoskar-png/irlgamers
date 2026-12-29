@@ -69,6 +69,35 @@ async function createSchema(): Promise<void> {
       )
     `);
     await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_720 TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_1080 TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_4k TEXT",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        plan TEXT NOT NULL,
+        billing_interval TEXT NOT NULL,
+        status TEXT NOT NULL,
+        current_period_end TIMESTAMPTZ,
+        cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+        stripe_customer_id TEXT,
+        stripe_subscription_id TEXT UNIQUE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS site_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
       "CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)",
     );
     await client.query(
@@ -79,6 +108,12 @@ async function createSchema(): Promise<void> {
     );
     await client.query(
       "CREATE INDEX IF NOT EXISTS films_created_at_idx ON films (created_at DESC)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS subscriptions_customer_idx ON subscriptions (stripe_customer_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS subscriptions_stripe_sub_idx ON subscriptions (stripe_subscription_id)",
     );
     await client.query("COMMIT");
   } catch (error) {

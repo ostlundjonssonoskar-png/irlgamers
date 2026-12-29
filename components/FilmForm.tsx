@@ -23,12 +23,18 @@ export function FilmForm({ film, blobEnabled }: FilmFormProps) {
   );
   const [posterUrl, setPosterUrl] = useState(film?.posterUrl ?? "");
   const [videoUrl, setVideoUrl] = useState(film?.videoUrl ?? "");
+  const [videoUrl720, setVideoUrl720] = useState(film?.videoUrl720 ?? "");
+  const [videoUrl1080, setVideoUrl1080] = useState(film?.videoUrl1080 ?? "");
+  const [videoUrl4k, setVideoUrl4k] = useState(film?.videoUrl4k ?? "");
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"poster" | "video" | null>(null);
 
   useEffect(() => {
     setPosterUrl(film?.posterUrl ?? "");
     setVideoUrl(film?.videoUrl ?? "");
+    setVideoUrl720(film?.videoUrl720 ?? "");
+    setVideoUrl1080(film?.videoUrl1080 ?? "");
+    setVideoUrl4k(film?.videoUrl4k ?? "");
   }, [film]);
 
   async function handleUpload(kind: "poster" | "video", file: File | undefined) {
@@ -137,6 +143,41 @@ export function FilmForm({ film, blobEnabled }: FilmFormProps) {
           className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
         />
       </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-300">720p-källa (valfri)</span>
+          <input
+            name="videoUrl720"
+            type="url"
+            value={videoUrl720}
+            onChange={(event) => setVideoUrl720(event.target.value)}
+            placeholder="https://"
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-300">1080p-källa (valfri)</span>
+          <input
+            name="videoUrl1080"
+            type="url"
+            value={videoUrl1080}
+            onChange={(event) => setVideoUrl1080(event.target.value)}
+            placeholder="https://"
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm text-zinc-300">4K-källa (valfri)</span>
+          <input
+            name="videoUrl4k"
+            type="url"
+            value={videoUrl4k}
+            onChange={(event) => setVideoUrl4k(event.target.value)}
+            placeholder="https://"
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
+          />
+        </label>
+      </div>
 
       {blobEnabled ? (
         <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 sm:grid-cols-2">

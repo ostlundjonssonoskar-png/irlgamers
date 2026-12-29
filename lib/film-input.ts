@@ -10,6 +10,26 @@ function readString(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function parseOptionalVideoUrl(
+  value: string,
+  label: string,
+): string | null | { error: string } {
+  if (!value) {
+    return null;
+  }
+  const parsed = parseHttpUrl(value);
+  if (!parsed) {
+    return { error: `${label} måste vara en giltig http- eller https-länk.` };
+  }
+  if (isBlockedMediaHost(parsed)) {
+    return {
+      error:
+        "Länkar från streamingtjänster och andra filmsajter är inte tillåtna. Använd en egen videofil eller en direkt MP4-, WebM- eller HLS-adress.",
+    };
+  }
+  return parsed.toString();
+}
+
 export function parseFilmForm(formData: FormData): FilmInput | { error: string } {
   const title = readString(formData, "title");
   const description = readString(formData, "description");
@@ -17,6 +37,9 @@ export function parseFilmForm(formData: FormData): FilmInput | { error: string }
   const genre = readString(formData, "genre");
   const posterUrl = readString(formData, "posterUrl");
   const videoUrl = readString(formData, "videoUrl");
+  const videoUrl720 = readString(formData, "videoUrl720");
+  const videoUrl1080 = readString(formData, "videoUrl1080");
+  const videoUrl4k = readString(formData, "videoUrl4k");
   const year = Number(yearRaw);
 
   if (title.length < 1 || title.length > 200) {
@@ -48,6 +71,19 @@ export function parseFilmForm(formData: FormData): FilmInput | { error: string }
     };
   }
 
+  const parsed720 = parseOptionalVideoUrl(videoUrl720, "720p-källan");
+  if (parsed720 && typeof parsed720 === "object") {
+    return parsed720;
+  }
+  const parsed1080 = parseOptionalVideoUrl(videoUrl1080, "1080p-källan");
+  if (parsed1080 && typeof parsed1080 === "object") {
+    return parsed1080;
+  }
+  const parsed4k = parseOptionalVideoUrl(videoUrl4k, "4K-källan");
+  if (parsed4k && typeof parsed4k === "object") {
+    return parsed4k;
+  }
+
   return {
     title,
     description,
@@ -55,5 +91,8 @@ export function parseFilmForm(formData: FormData): FilmInput | { error: string }
     genre,
     posterUrl: poster.toString(),
     videoUrl: video.toString(),
+    videoUrl720: parsed720,
+    videoUrl1080: parsed1080,
+    videoUrl4k: parsed4k,
   };
 }

@@ -1,9 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { VideoPlayer } from "@/components/VideoPlayer";
+import { WatchExperience } from "@/components/WatchExperience";
 import { getSessionUser } from "@/lib/auth";
 import { hasDatabaseUrl } from "@/lib/db";
 import { getFilm } from "@/lib/films";
+import { pickPlaybackUrl, playbackMaxHeight } from "@/lib/playback";
+import { getPlan } from "@/lib/plans";
+import { getAdCreative } from "@/lib/settings";
+import {
+  getSubscriptionForUser,
+  isActiveSubscription,
+} from "@/lib/subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +36,30 @@ export default async function WatchPage({ params }: WatchPageProps) {
   }
 
   const user = await getSessionUser();
+  const subscription = user ? await getSubscriptionForUser(user.id) : null;
+  const hasAccess = Boolean(
+    user && (user.isAdmin || isActiveSubscription(subscription)),
+  );
+
+  let player = null;
+  if (hasAccess && user) {
+    const maxHeight = user.isAdmin
+      ? playbackMaxHeight("admin")
+      : playbackMaxHeight(subscription!.plan);
+    const src = pickPlaybackUrl(film, maxHeight);
+    const plan = subscription ? getPlan(subscription.plan) : null;
+    const wantsAd = Boolean(!user.isAdmin && plan?.ads);
+    const ad = wantsAd ? await getAdCreative() : null;
+    player = (
+      <WatchExperience
+        src={src}
+        title={film.title}
+        poster={film.posterUrl}
+        maxHeight={maxHeight}
+        ad={ad}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
@@ -57,14 +88,26 @@ export default async function WatchPage({ params }: WatchPageProps) {
         </div>
       </div>
 
-      {user ? (
-        <VideoPlayer src={film.videoUrl} title={film.title} poster={film.posterUrl} />
+      {player ? (
+        player
+      ) : user ? (
+        <div className="rounded-2xl border border-white/10 bg-[#12141c] px-6 py-10 text-center">
+          <h2 className="text-xl font-semibold text-white">Välj en plan för att titta</h2>
+          <p className="mx-auto mt-2 max-w-lg text-zinc-400">
+            Du behöver en aktiv prenumeration för att spela upp filmen.
+          </p>
+          <Link
+            href="/prenumeration"
+            className="mt-5 inline-block rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black hover:bg-amber-300"
+          >
+            Se planerna
+          </Link>
+        </div>
       ) : (
         <div className="rounded-2xl border border-white/10 bg-[#12141c] px-6 py-10 text-center">
           <h2 className="text-xl font-semibold text-white">Logga in för att titta</h2>
           <p className="mx-auto mt-2 max-w-lg text-zinc-400">
-            Du behöver ett konto för att spela upp filmen. Det tar bara en minut
-            att komma igång.
+            Du behöver ett konto och en prenumeration för att spela upp filmen.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link

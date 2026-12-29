@@ -8,6 +8,9 @@ export type Film = {
   genre: string;
   posterUrl: string;
   videoUrl: string;
+  videoUrl720: string | null;
+  videoUrl1080: string | null;
+  videoUrl4k: string | null;
 };
 
 export type FilmInput = {
@@ -17,6 +20,9 @@ export type FilmInput = {
   genre: string;
   posterUrl: string;
   videoUrl: string;
+  videoUrl720: string | null;
+  videoUrl1080: string | null;
+  videoUrl4k: string | null;
 };
 
 type FilmRow = {
@@ -27,6 +33,9 @@ type FilmRow = {
   genre: string;
   poster_url: string;
   video_url: string;
+  video_url_720: string | null;
+  video_url_1080: string | null;
+  video_url_4k: string | null;
 };
 
 function mapFilm(row: FilmRow): Film {
@@ -38,11 +47,14 @@ function mapFilm(row: FilmRow): Film {
     genre: row.genre,
     posterUrl: row.poster_url,
     videoUrl: row.video_url,
+    videoUrl720: row.video_url_720,
+    videoUrl1080: row.video_url_1080,
+    videoUrl4k: row.video_url_4k,
   };
 }
 
 const FILM_COLUMNS =
-  "id::text, title, description, year, genre, poster_url, video_url";
+  "id::text, title, description, year, genre, poster_url, video_url, video_url_720, video_url_1080, video_url_4k";
 
 export async function listFilms(filters: {
   q?: string;
@@ -91,8 +103,10 @@ export async function getFilm(id: string): Promise<Film | null> {
 
 export async function createFilm(input: FilmInput): Promise<Film> {
   const result = await query<FilmRow>(
-    `INSERT INTO films (title, description, year, genre, poster_url, video_url)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO films (
+       title, description, year, genre, poster_url, video_url,
+       video_url_720, video_url_1080, video_url_4k
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING ${FILM_COLUMNS}`,
     [
       input.title,
@@ -101,6 +115,9 @@ export async function createFilm(input: FilmInput): Promise<Film> {
       input.genre,
       input.posterUrl,
       input.videoUrl,
+      input.videoUrl720,
+      input.videoUrl1080,
+      input.videoUrl4k,
     ],
   );
   return mapFilm(result.rows[0]);
@@ -115,6 +132,9 @@ export async function updateFilm(id: string, input: FilmInput): Promise<Film | n
          genre = $5,
          poster_url = $6,
          video_url = $7,
+         video_url_720 = $8,
+         video_url_1080 = $9,
+         video_url_4k = $10,
          updated_at = now()
      WHERE id = $1
      RETURNING ${FILM_COLUMNS}`,
@@ -126,6 +146,9 @@ export async function updateFilm(id: string, input: FilmInput): Promise<Film | n
       input.genre,
       input.posterUrl,
       input.videoUrl,
+      input.videoUrl720,
+      input.videoUrl1080,
+      input.videoUrl4k,
     ],
   );
   return result.rows[0] ? mapFilm(result.rows[0]) : null;

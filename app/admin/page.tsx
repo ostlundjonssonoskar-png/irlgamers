@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AdSettingsForm } from "@/components/AdSettingsForm";
 import { ClaimAdminForm } from "@/components/ClaimAdminForm";
 import { DeleteFilmButton } from "@/components/DeleteFilmButton";
 import { FilmForm } from "@/components/FilmForm";
 import { getSessionUser, isOwnerEmail } from "@/lib/auth";
 import { hasDatabaseUrl } from "@/lib/db";
 import { listFilms } from "@/lib/films";
+import { getAdCreative } from "@/lib/settings";
 import { blobUploadsEnabled } from "@/lib/urls";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +56,7 @@ export default async function AdminPage() {
 
   const films = await listFilms({});
   const blobEnabled = blobUploadsEnabled();
+  const ad = await getAdCreative();
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6">
@@ -64,6 +67,18 @@ export default async function AdminPage() {
           Lägg till filmer med titel, beskrivning, år, genre, affisch och video.
         </p>
       </div>
+
+      <section className="rounded-3xl border border-white/10 bg-[#12141c] p-5 sm:p-6">
+        <h2 className="mb-2 text-xl font-semibold text-white">Reklam för 720p-planen</h2>
+        <p className="mb-4 text-sm text-zinc-400">
+          Visas som en kort paus innan uppspelning för planen 720p med reklam.
+          Om ingen reklam är sparad hoppas pausen över.
+        </p>
+        <AdSettingsForm
+          currentUrl={ad?.url ?? ""}
+          currentKind={ad?.kind ?? "video"}
+        />
+      </section>
 
       <section className="rounded-3xl border border-white/10 bg-[#12141c] p-5 sm:p-6">
         <h2 className="mb-4 text-xl font-semibold text-white">Ny film</h2>

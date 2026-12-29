@@ -8,7 +8,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07080c]/85 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-black">
             ▶
@@ -17,7 +17,13 @@ export async function SiteHeader() {
             {SITE_NAME}
           </span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-3">
+        <nav className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+          <Link
+            href="/prenumeration"
+            className="rounded-full px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-white/5"
+          >
+            Prenumeration
+          </Link>
           {user?.isAdmin ? (
             <Link
               href="/admin"
