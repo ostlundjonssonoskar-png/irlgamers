@@ -26,6 +26,7 @@ export function FilmForm({ film, blobEnabled }: FilmFormProps) {
   const [videoUrl720, setVideoUrl720] = useState(film?.videoUrl720 ?? "");
   const [videoUrl1080, setVideoUrl1080] = useState(film?.videoUrl1080 ?? "");
   const [videoUrl4k, setVideoUrl4k] = useState(film?.videoUrl4k ?? "");
+  const [backdropUrl, setBackdropUrl] = useState(film?.backdropUrl ?? "");
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"poster" | "video" | null>(null);
 
@@ -35,6 +36,7 @@ export function FilmForm({ film, blobEnabled }: FilmFormProps) {
     setVideoUrl720(film?.videoUrl720 ?? "");
     setVideoUrl1080(film?.videoUrl1080 ?? "");
     setVideoUrl4k(film?.videoUrl4k ?? "");
+    setBackdropUrl(film?.backdropUrl ?? "");
   }, [film]);
 
   async function handleUpload(kind: "poster" | "video", file: File | undefined) {
@@ -119,6 +121,25 @@ export function FilmForm({ film, blobEnabled }: FilmFormProps) {
           </datalist>
         </label>
       </div>
+      <label className="block space-y-1.5">
+        <span className="text-sm text-[var(--soft)]">Bakgrundsbild-URL (valfri, bred)</span>
+        <input
+          name="backdropUrl"
+          type="url"
+          value={backdropUrl}
+          onChange={(event) => setBackdropUrl(event.target.value)}
+          placeholder="https://"
+          className="field"
+        />
+      </label>
+      <label className="flex items-center gap-2 text-sm text-[var(--soft)]">
+        <input
+          name="isFeatured"
+          type="checkbox"
+          defaultChecked={film?.isFeatured}
+        />
+        Visa som utvald film på startsidan
+      </label>
       <label className="block space-y-1.5">
         <span className="text-sm text-[var(--soft)]">Affisch-URL</span>
         <input

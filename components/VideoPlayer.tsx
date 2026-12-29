@@ -8,6 +8,9 @@ type VideoPlayerProps = {
   title: string;
   poster?: string;
   maxHeight?: number;
+  filmId?: string;
+  startTime?: number;
+  autoPlay?: boolean;
 };
 
 export function VideoPlayer({
@@ -15,9 +18,13 @@ export function VideoPlayer({
   title,
   poster,
   maxHeight = 2160,
+  filmId,
+  startTime = 0,
+  autoPlay = false,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const lastSaved = useRef(0);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -82,13 +89,53 @@ export function VideoPlayer({
 
     void attach();
 
+    const resume = () => {
+      if (startTime > 3 && Number.isFinite(video.duration) && startTime < video.duration - 8) {
+        video.currentTime = startTime;
+      }
+      if (autoPlay) {
+        void video.play().catch(() => undefined);
+      }
+    };
+
+    video.addEventListener("loadedmetadata", resume);
+
+    const saveProgress = () => {
+      if (!filmId || !Number.isFinite(video.currentTime)) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastSaved.current < 4000 && !video.paused && !video.ended) {
+        return;
+      }
+      lastSaved.current = now;
+      void fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filmId,
+          positionSeconds: video.currentTime,
+          durationSeconds: Number.isFinite(video.duration) ? video.duration : null,
+        }),
+      });
+    };
+
+    video.addEventListener("timeupdate", saveProgress);
+    video.addEventListener("pause", saveProgress);
+    video.addEventListener("ended", saveProgress);
+
     return () => {
       cancelled = true;
+      saveProgress();
+      video.removeEventListener("loadedmetadata", resume);
+      video.removeEventListener("timeupdate", saveProgress);
+      video.removeEventListener("pause", saveProgress);
+      video.removeEventListener("ended", saveProgress);
       hls?.destroy();
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, maxHeight]);
+  }, [src, maxHeight, filmId, startTime, autoPlay]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_20px_80px_rgba(0,0,0,0.45)]">

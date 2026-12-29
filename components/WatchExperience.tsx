@@ -9,6 +9,9 @@ type WatchExperienceProps = {
   poster?: string;
   maxHeight: number;
   ad: { url: string; kind: "video" | "image" } | null;
+  filmId: string;
+  startTime?: number;
+  autoPlay?: boolean;
 };
 
 export function WatchExperience({
@@ -17,6 +20,9 @@ export function WatchExperience({
   poster,
   maxHeight,
   ad,
+  filmId,
+  startTime = 0,
+  autoPlay = false,
 }: WatchExperienceProps) {
   const [showAd, setShowAd] = useState(Boolean(ad));
   const [secondsLeft, setSecondsLeft] = useState(8);
@@ -80,6 +86,14 @@ export function WatchExperience({
   }
 
   return (
-    <VideoPlayer src={src} title={title} poster={poster} maxHeight={maxHeight} />
+    <VideoPlayer
+      src={src}
+      title={title}
+      poster={poster}
+      maxHeight={maxHeight}
+      filmId={filmId}
+      startTime={startTime}
+      autoPlay={autoPlay}
+    />
   );
 }

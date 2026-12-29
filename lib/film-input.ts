@@ -40,6 +40,8 @@ export function parseFilmForm(formData: FormData): FilmInput | { error: string }
   const videoUrl720 = readString(formData, "videoUrl720");
   const videoUrl1080 = readString(formData, "videoUrl1080");
   const videoUrl4k = readString(formData, "videoUrl4k");
+  const backdropUrl = readString(formData, "backdropUrl");
+  const isFeatured = formData.get("isFeatured") === "on";
   const year = Number(yearRaw);
 
   if (title.length < 1 || title.length > 200) {
@@ -84,12 +86,23 @@ export function parseFilmForm(formData: FormData): FilmInput | { error: string }
     return parsed4k;
   }
 
+  let parsedBackdrop: string | null = null;
+  if (backdropUrl) {
+    const backdrop = parseHttpUrl(backdropUrl);
+    if (!backdrop) {
+      return { error: "Bakgrundsbildens adress måste vara en giltig http- eller https-länk." };
+    }
+    parsedBackdrop = backdrop.toString();
+  }
+
   return {
     title,
     description,
     year,
     genre,
     posterUrl: poster.toString(),
+    backdropUrl: parsedBackdrop,
+    isFeatured,
     videoUrl: video.toString(),
     videoUrl720: parsed720,
     videoUrl1080: parsed1080,

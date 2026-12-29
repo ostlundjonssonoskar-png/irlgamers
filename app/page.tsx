@@ -2,9 +2,13 @@ import Link from "next/link";
 import { FilmCard } from "@/components/FilmCard";
 import { FilmRow } from "@/components/FilmRow";
 import { getSessionUser } from "@/lib/auth";
-import { GENRES } from "@/lib/constants";
 import { hasDatabaseUrl } from "@/lib/db";
-import { listFilms, listGenres, type Film } from "@/lib/films";
+import { getFeaturedFilm, listFilms, type Film } from "@/lib/films";
+import {
+  listContinueWatching,
+  listFavoriteFilms,
+  listFavoriteIds,
+} from "@/lib/library";
 
 export const dynamic = "force-dynamic";
 
@@ -82,122 +86,119 @@ export default async function HomePage({ searchParams }: HomeProps) {
   }
 
   let films: Film[] = [];
-  let genres: string[] = [...GENRES];
+  let featured: Film | null = null;
+  let continueWatching: Film[] = [];
+  let favorites: Film[] = [];
+  let favoriteIds = new Set<string>();
   let dbError = false;
 
   if (!hasDatabaseUrl()) {
     dbError = true;
   } else {
     try {
-      const [filmRows, genreRows] = await Promise.all([
-        listFilms({ q: q || undefined, genre: genre || undefined }),
-        listGenres(),
-      ]);
+      const [filmRows, featuredFilm, continueRows, favoriteRows, favoriteIdSet] =
+        await Promise.all([
+          listFilms({ q: q || undefined, genre: genre || undefined }),
+          getFeaturedFilm(),
+          listContinueWatching(user.id),
+          listFavoriteFilms(user.id),
+          listFavoriteIds(user.id),
+        ]);
       films = filmRows;
-      genres = Array.from(new Set([...GENRES, ...genreRows]));
+      featured = featuredFilm;
+      continueWatching = continueRows;
+      favorites = favoriteRows;
+      favoriteIds = favoriteIdSet;
     } catch {
       dbError = true;
     }
   }
 
-  const featured = films[0];
   const searching = Boolean(q || genre);
+  const heroImage = featured?.backdropUrl || featured?.posterUrl;
 
   return (
     <main className="flex flex-1 flex-col">
       {featured && !searching ? (
-        <section className="hero-feature flex items-end px-5 py-12 sm:px-10 lg:px-16">
-          <div
-            className="hero-feature-bg"
-            style={{ backgroundImage: `url(${featured.posterUrl})` }}
-          />
-          <div className="mx-auto flex w-full max-w-6xl items-end justify-between gap-10">
-            <div className="max-w-2xl">
-              <p className="eyebrow">IRLGamers väljer</p>
-              <h1 className="display mt-4 text-[clamp(48px,8vw,96px)] leading-[0.9] text-[var(--paper)]">
-                {featured.title}
-              </h1>
-              <p className="mt-4 max-w-xl text-[var(--soft)]">{featured.description}</p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href={`/film/${featured.id}`} className="btn-primary">
-                  Spela filmen
-                </Link>
-                <Link href="/prenumeration" className="btn-secondary">
-                  Din plan
-                </Link>
-              </div>
+        <section
+          className="hero-home"
+          style={{ backgroundImage: `url(${heroImage})` }}
+        >
+          <div className="hero-home-copy">
+            <p className="text-xs font-bold uppercase tracking-[1.8px] text-[var(--lime)]">
+              {featured.genre}
+            </p>
+            <h1 className="display mt-3 max-w-xl text-[clamp(48px,12vw,92px)] leading-[0.88] text-[var(--paper)]">
+              {featured.title}
+            </h1>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={`/film/${featured.id}?play=1`} className="btn-primary">
+                ▶ Spela filmen
+              </Link>
+              <Link href={`/film/${featured.id}`} className="btn-secondary">
+                Mer info
+              </Link>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={featured.posterUrl}
-              alt=""
-              className="hidden w-[220px] rounded-2xl object-cover shadow-2xl lg:block"
-            />
           </div>
         </section>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-5 py-10 sm:px-8">
-        <form className="grid gap-3 panel p-4 sm:grid-cols-[1fr_12rem_auto]">
-          <label className="block">
-            <span className="sr-only">Sök filmer</span>
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Sök efter titel eller beskrivning"
-              className="field"
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">Genre</span>
-            <select name="genre" defaultValue={genre} className="field">
-              <option value="">Alla genrer</option>
-              {genres.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn-primary">
-            Sök
-          </button>
-        </form>
-
+      <div className="flex flex-1 flex-col gap-8 py-8">
         {dbError ? (
-          <div className="panel px-6 py-12 text-center">
+          <div className="panel mx-4 px-6 py-12 text-center sm:mx-8">
             <h2 className="display text-4xl text-[var(--paper)]">Katalogen är inte tillgänglig just nu</h2>
             <p className="mt-2 text-[var(--muted)]">
               Databasen är inte ansluten. När sajten är konfigurerad dyker filmerna upp här.
             </p>
           </div>
-        ) : films.length === 0 ? (
-          <div className="panel border-dashed px-6 py-16 text-center">
-            <h2 className="display text-4xl text-[var(--paper)]">
-              {searching ? "Inga filmer matchade sökningen" : "Katalogen är tom än så länge"}
-            </h2>
+        ) : films.length === 0 && !searching ? (
+          <div className="panel mx-4 border-dashed px-6 py-16 text-center sm:mx-8">
+            <h2 className="display text-4xl text-[var(--paper)]">Katalogen är tom än så länge</h2>
             <p className="mx-auto mt-2 max-w-lg text-[var(--muted)]">
-              {searching
-                ? "Prova ett annat sökord eller välj en annan genre."
-                : "Här kommer filmerna att synas när de har lagts till. Titta in igen snart."}
+              Här kommer filmerna att synas när de har lagts till. Titta in igen snart.
             </p>
-            {searching ? (
-              <Link href="/" className="mt-5 inline-block text-[var(--lime)] hover:underline">
-                Visa alla filmer
-              </Link>
-            ) : null}
           </div>
         ) : searching ? (
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {films.map((film) => (
-              <FilmCard key={film.id} film={film} />
-            ))}
-          </section>
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+            {films.length === 0 ? (
+              <div className="panel border-dashed px-6 py-16 text-center">
+                <h2 className="display text-4xl text-[var(--paper)]">Inga filmer matchade sökningen</h2>
+                <Link href="/" className="mt-5 inline-block text-[var(--lime)] hover:underline">
+                  Visa alla filmer
+                </Link>
+              </div>
+            ) : (
+              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {films.map((film) => (
+                  <FilmCard
+                    key={film.id}
+                    film={film}
+                    favorite={favoriteIds.has(film.id)}
+                  />
+                ))}
+              </section>
+            )}
+          </div>
         ) : (
           <>
-            <FilmRow title="Nytt i katalogen" films={films} />
+            <FilmRow
+              title="Fortsätt titta"
+              films={continueWatching}
+              favoriteIds={favoriteIds}
+            />
+            <FilmRow
+              title="Nyligen tillagda"
+              films={films}
+              favoriteIds={favoriteIds}
+            />
+            <FilmRow title="Favoriter" films={favorites} favoriteIds={favoriteIds} />
             {groupByGenre(films).map(([genreName, genreFilms]) => (
-              <FilmRow key={genreName} title={genreName} films={genreFilms} />
+              <FilmRow
+                key={genreName}
+                title={genreName}
+                films={genreFilms}
+                favoriteIds={favoriteIds}
+              />
             ))}
           </>
         )}

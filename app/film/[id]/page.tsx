@@ -7,6 +7,7 @@ import { getFilm } from "@/lib/films";
 import { pickPlaybackUrl, playbackMaxHeight } from "@/lib/playback";
 import { getPlan } from "@/lib/plans";
 import { getAdCreative } from "@/lib/settings";
+import { getWatchProgress } from "@/lib/library";
 import {
   getSubscriptionForUser,
   isActiveSubscription,
@@ -16,10 +17,12 @@ export const dynamic = "force-dynamic";
 
 type WatchPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ play?: string }>;
 };
 
-export default async function WatchPage({ params }: WatchPageProps) {
+export default async function WatchPage({ params, searchParams }: WatchPageProps) {
   const { id } = await params;
+  const query = await searchParams;
 
   if (!hasDatabaseUrl()) {
     return (
@@ -50,6 +53,7 @@ export default async function WatchPage({ params }: WatchPageProps) {
     const plan = subscription ? getPlan(subscription.plan) : null;
     const wantsAd = Boolean(!user.isAdmin && plan?.ads);
     const ad = wantsAd ? await getAdCreative() : null;
+    const startTime = await getWatchProgress(user.id, film.id);
     player = (
       <WatchExperience
         src={src}
@@ -57,6 +61,9 @@ export default async function WatchPage({ params }: WatchPageProps) {
         poster={film.posterUrl}
         maxHeight={maxHeight}
         ad={ad}
+        filmId={film.id}
+        startTime={startTime}
+        autoPlay={query.play === "1"}
       />
     );
   }
