@@ -69,6 +69,59 @@ async function createSchema(): Promise<void> {
       )
     `);
     await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_720 TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_1080 TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS video_url_4k TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS backdrop_url TEXT",
+    );
+    await client.query(
+      "ALTER TABLE films ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT FALSE",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS favorites (
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        film_id BIGINT NOT NULL REFERENCES films(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, film_id)
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS watch_progress (
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        film_id BIGINT NOT NULL REFERENCES films(id) ON DELETE CASCADE,
+        position_seconds DOUBLE PRECISION NOT NULL DEFAULT 0,
+        duration_seconds DOUBLE PRECISION,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, film_id)
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS subscriptions (
+        user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        plan TEXT NOT NULL,
+        billing_interval TEXT NOT NULL,
+        status TEXT NOT NULL,
+        current_period_end TIMESTAMPTZ,
+        cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+        stripe_customer_id TEXT,
+        stripe_subscription_id TEXT UNIQUE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS site_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
       "CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)",
     );
     await client.query(
@@ -79,6 +132,21 @@ async function createSchema(): Promise<void> {
     );
     await client.query(
       "CREATE INDEX IF NOT EXISTS films_created_at_idx ON films (created_at DESC)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS subscriptions_customer_idx ON subscriptions (stripe_customer_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS subscriptions_stripe_sub_idx ON subscriptions (stripe_subscription_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS favorites_user_idx ON favorites (user_id, created_at DESC)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS watch_progress_user_idx ON watch_progress (user_id, updated_at DESC)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS films_featured_idx ON films (is_featured) WHERE is_featured = TRUE",
     );
     await client.query("COMMIT");
   } catch (error) {

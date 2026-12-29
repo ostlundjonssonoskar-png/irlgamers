@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/LogoutButton";
+import { MobileMenu } from "@/components/MobileMenu";
 import { getSessionUser } from "@/lib/auth";
 import { SITE_NAME } from "@/lib/constants";
 
@@ -7,49 +8,71 @@ export async function SiteHeader() {
   const user = await getSessionUser();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07080c]/85 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-black">
-            ▶
-          </span>
-          <span className="text-lg font-semibold tracking-tight text-white">
-            {SITE_NAME}
-          </span>
+    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(13,15,12,0.88)] backdrop-blur-xl">
+      <div className="relative mx-auto flex min-h-[64px] w-full max-w-6xl items-center gap-3 px-3 py-2 sm:px-8">
+        {user ? <MobileMenu isAdmin={user.isAdmin} /> : null}
+        <Link
+          href="/"
+          className="display shrink-0 text-[30px] leading-none tracking-[1.5px] text-[var(--paper)] sm:text-[34px]"
+        >
+          {SITE_NAME}
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-3">
-          {user?.isAdmin ? (
+        {user ? (
+          <form className="ml-auto min-w-0 flex-1 md:max-w-xs" action="/">
+            <label className="sr-only" htmlFor="header-search">
+              Sök filmer
+            </label>
+            <input
+              id="header-search"
+              name="q"
+              placeholder="Sök filmer"
+              className="h-10 w-full rounded-full border border-[var(--line-strong)] bg-[rgba(241,239,230,0.06)] px-4 text-sm text-[var(--paper)] outline-none placeholder:text-[var(--muted)]"
+            />
+          </form>
+        ) : (
+          <nav className="ml-auto flex items-center gap-2">
             <Link
-              href="/admin"
-              className="rounded-full px-3 py-1.5 text-sm text-amber-200 transition hover:bg-white/5"
+              href="/prenumeration"
+              className="rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
             >
-              Admin
+              Prenumeration
             </Link>
-          ) : null}
-          {user ? (
-            <>
-              <span className="hidden max-w-[12rem] truncate text-sm text-zinc-400 sm:inline">
-                {user.email}
-              </span>
-              <LogoutButton />
-            </>
-          ) : (
-            <>
+            <Link
+              href="/logga-in"
+              className="rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
+            >
+              Logga in
+            </Link>
+            <Link href="/skapa-konto" className="btn-primary min-h-10 px-4 text-sm">
+              Skapa konto
+            </Link>
+          </nav>
+        )}
+        {user ? (
+          <nav className="hidden items-center gap-2 md:flex">
+            <Link
+              href="/prenumeration"
+              className="rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
+            >
+              Prenumeration
+            </Link>
+            <Link
+              href="/profil"
+              className="rounded-full px-3 py-1.5 text-sm text-[var(--soft)]"
+            >
+              Profil
+            </Link>
+            {user.isAdmin ? (
               <Link
-                href="/logga-in"
-                className="rounded-full px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-white/5"
+                href="/admin"
+                className="rounded-full px-3 py-1.5 text-sm text-[var(--lime)]"
               >
-                Logga in
+                Admin
               </Link>
-              <Link
-                href="/skapa-konto"
-                className="rounded-full bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black transition hover:bg-amber-300"
-              >
-                Skapa konto
-              </Link>
-            </>
-          )}
-        </nav>
+            ) : null}
+            <LogoutButton />
+          </nav>
+        ) : null}
       </div>
     </header>
   );

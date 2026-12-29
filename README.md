@@ -1,6 +1,6 @@
 # IRLGamers
 
-Svensk filmsajt för [irlgamers.se](https://irlgamers.se). Besökare kan bläddra bland filmer, skapa konto och titta i spelaren efter inloggning. Endast administratörer kan lägga till, redigera och ta bort filmer.
+Svensk filmsajt för [irlgamers.se](https://irlgamers.se). Besökare kan bläddra bland filmer och skapa konto. Uppspelning kräver en aktiv prenumeration. Administratörer kan alltid titta och är de enda som kan lägga till, redigera och ta bort filmer.
 
 Katalogen startar tom. Lägg bara upp material som ni har rätt att visa. Sajten hämtar, bäddar inte in och proxar inte innehåll från streamingtjänster.
 
@@ -29,8 +29,36 @@ Tabellerna skapas automatiskt vid första anropet mot databasen. Ingen manuell m
 | `AUTH_SECRET` | Ja, i drift | Hemlighet för signerade httpOnly-sessionscookies. Minst 16 tecken, gärna `openssl rand -base64 32`. |
 | `ADMIN_SETUP_CODE` | Ja, för att bli admin | Engångskod som ägaren anger efter inloggning. Hårdkoda den aldrig. |
 | `BLOB_READ_WRITE_TOKEN` | Nej | Krävs bara för direktuppladdning av affisch och video till Vercel Blob. Saknas token döljs uppladdningen och URL-fält används i stället. |
+| `STRIPE_SECRET_KEY` | Ja, för betalning | Stripe-hemlighet. Saknas den säger plansidan att betalningar inte är tillgängliga ännu. Prenumerationer ges aldrig bort gratis. |
+| `STRIPE_WEBHOOK_SECRET` | Ja, för webhook | Signeringshemlighet för `POST /api/stripe/webhook`. |
 
-Bygget fungerar även om `DATABASE_URL` saknas. Då visas ett vänligt meddelande i stället för katalogen.
+Bygget fungerar även om `DATABASE_URL` eller Stripe-nycklar saknas.
+
+## Prenumerationer
+
+| Plan | Månad | År |
+| --- | --- | --- |
+| 720p med reklam | 29 kr | 100 kr |
+| 1080p reklamfritt | 79 kr | 300 kr |
+| 4K reklamfritt | 130 kr | 500 kr |
+
+Betalning sker med Stripe Checkout i prenumerationsläge och SEK. Priserna skapas automatiskt via `lookup_key`, så produkterna behöver inte läggas upp manuellt i Stripe.
+
+När användaren kommer tillbaka från Checkout synkas prenumerationen direkt. Därefter håller webhooken status aktuell.
+
+### Stripe-webhook
+
+Sökväg: `https://<er-domän>/api/stripe/webhook`
+
+Prenumerera på:
+
+- `checkout.session.completed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `invoice.payment_failed`
+
+Användare kan se sin plan, byta plan och avsluta vid periodens slut på `/prenumeration`.
 
 ## Så blir ägaren administratör
 
@@ -45,10 +73,11 @@ Att registrera sig med ägaradressen ger **inte** admin automatiskt. En främlin
 
 1. Koppla Neon Postgres så att `DATABASE_URL` finns.
 2. Lägg till `AUTH_SECRET` och `ADMIN_SETUP_CODE`.
-3. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
-4. Deploya. Hobby-planen räcker.
+3. Lägg till `STRIPE_SECRET_KEY` och `STRIPE_WEBHOOK_SECRET`, och peka Stripe-webhooken mot `/api/stripe/webhook`.
+4. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
+5. Deploya. Hobby-planen räcker.
 
-Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js.
+Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js. HLS begränsas till planens upplösning. För MP4/WebM kan admin ange separata 720p-, 1080p- och 4K-källor.
 
 ## Skript
 

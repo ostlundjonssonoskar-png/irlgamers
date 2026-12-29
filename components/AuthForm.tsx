@@ -22,36 +22,36 @@ export function AuthForm({
     <form action={formAction} className="space-y-4">
       {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       <label className="block space-y-1.5">
-        <span className="text-sm text-zinc-300">E-post</span>
+        <span className="text-sm text-[var(--soft)]">E-post</span>
         <input
           name="email"
           type="email"
           autoComplete="email"
           required
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none ring-amber-300/0 transition focus:border-amber-300/60"
+          className="field"
         />
       </label>
       <label className="block space-y-1.5">
-        <span className="text-sm text-zinc-300">Lösenord</span>
+        <span className="text-sm text-[var(--soft)]">Lösenord</span>
         <input
           name="password"
           type="password"
           autoComplete={includeConfirm ? "new-password" : "current-password"}
           required
           minLength={includeConfirm ? 8 : 1}
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none transition focus:border-amber-300/60"
+          className="field"
         />
       </label>
       {includeConfirm ? (
         <label className="block space-y-1.5">
-          <span className="text-sm text-zinc-300">Bekräfta lösenord</span>
+          <span className="text-sm text-[var(--soft)]">Bekräfta lösenord</span>
           <input
             name="confirm"
             type="password"
             autoComplete="new-password"
             required
             minLength={8}
-            className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none transition focus:border-amber-300/60"
+            className="field"
           />
         </label>
       ) : null}
@@ -60,11 +60,7 @@ export function AuthForm({
           {state.error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-amber-400 px-4 py-2.5 font-semibold text-black transition hover:bg-amber-300 disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary w-full">
         {pending ? "Vänta…" : submitLabel}
       </button>
     </form>
