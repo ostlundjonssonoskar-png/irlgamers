@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 1200 600" role="img" aria-label="Den sista fyren">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#123044"/>
+      <stop offset="100%" stop-color="#071018"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#071018" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#071018" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <rect x="0" y="430" width="1200" height="170" fill="#0a1c28"/>
+        <path d="M0 430 C 200 390, 400 470, 620 420 S 980 460, 1200 410 L 1200 600 L 0 600 Z" fill="#123044"/>
+        <rect x="560" y="180" width="80" height="260" fill="#e8eef2"/>
+        <polygon points="540,180 640,180 590,120" fill="#9ad0ea"/>
+        <circle cx="600" cy="200" r="18" fill="#c8f542"/>
+        <path d="M600 200 L 980 80 L 980 320 Z" fill="#c8f542" opacity="0.18"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  <text x="48" y="488" fill="#9ad0ea" font-family="DejaVu Sans, sans-serif" font-size="18" letter-spacing="4">DRAMA</text><text x="48" y="530" fill="#e8eef2" font-family="DejaVu Sans, sans-serif" font-size="48" font-weight="700">Den sista fyren</text>
+</svg>

@@ -33,6 +33,9 @@ export function MobileMenu({ signedIn, isAdmin = false }: MobileMenuProps) {
             <Link href="/" onClick={() => setOpen(false)}>
               Hem
             </Link>
+            <Link href="/film" onClick={() => setOpen(false)}>
+              Film
+            </Link>
             <Link href="/prenumeration" onClick={() => setOpen(false)}>
               Prenumeration
             </Link>

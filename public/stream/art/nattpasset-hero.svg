@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1200 600" role="img" aria-label="Nattpasset">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b2438"/>
+      <stop offset="100%" stop-color="#090b12"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#090b12" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#090b12" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <circle cx="980" cy="110" r="48" fill="#e4e9f5" opacity="0.8"/>
+        <rect x="120" y="220" width="70" height="300" fill="#151c2c"/>
+        <rect x="220" y="160" width="90" height="360" fill="#1b2438"/>
+        <rect x="340" y="250" width="60" height="270" fill="#151c2c"/>
+        <rect x="760" y="190" width="110" height="330" fill="#1b2438"/>
+        <rect x="900" y="240" width="80" height="280" fill="#151c2c"/>
+        <g fill="#6f8cff" opacity="0.75">
+          <rect x="240" y="190" width="14" height="14"/><rect x="270" y="230" width="14" height="14"/>
+          <rect x="790" y="220" width="14" height="14"/>
+        </g>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  
+</svg>

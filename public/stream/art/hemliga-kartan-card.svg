@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 1200 600" role="img" aria-label="Hemliga kartan">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3d2e14"/>
+      <stop offset="100%" stop-color="#141008"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#141008" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#141008" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+    <path d="M180 140 L 520 90 L 860 160 L 1040 120 L 980 460 L 640 500 L 300 430 Z" fill="#3d2e14" stroke="#c8f542" stroke-width="6"/>
+    <path d="M300 220 C 420 180, 500 300, 640 250 S 860 280, 940 240" fill="none" stroke="#e0b15a" stroke-width="8"/>
+    <circle cx="640" cy="250" r="14" fill="#e0b15a"/>
+    
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  <text x="48" y="488" fill="#e0b15a" font-family="DejaVu Sans, sans-serif" font-size="18" letter-spacing="4">ÄVENTYR</text><text x="48" y="530" fill="#f8edd4" font-family="DejaVu Sans, sans-serif" font-size="48" font-weight="700">Hemliga kartan</text>
+</svg>

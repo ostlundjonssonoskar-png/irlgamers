@@ -79,6 +79,14 @@ Att registrera sig med ägaradressen ger **inte** admin automatiskt. En främlin
 
 Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js. HLS begränsas till planens upplösning. För MP4/WebM kan admin ange separata 720p-, 1080p- och 4K-källor.
 
+## Filmsidan `/film`
+
+`/film` är en separat tittarsida med påhittade demotitlar, egen grafik och korta exempelvideor. Befintliga filmsidor under `/film/[id]` är oförändrade och hör till katalogen på startsidan.
+
+Detaljvyer för demokatalogen ligger under `/film/titel/[slug]`, så de krockar inte med de numeriska adresserna `/film/[id]`.
+
+Byt katalog i `lib/stream/catalog.ts`. Där pekar varje titel på affisch, hero-bild och `videoUrl`. Egna filer kan ligga i `public/stream/` eller vara adresser till material ni har rätt att visa.
+
 ## Skript
 
 ```bash

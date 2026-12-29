@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 1200 600" role="img" aria-label="Midnattsbageriet">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b2048"/>
+      <stop offset="100%" stop-color="#1a1020"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#1a1020" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#1a1020" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <rect x="250" y="210" width="700" height="310" rx="24" fill="#2a1833"/>
+        <rect x="300" y="260" width="180" height="140" rx="12" fill="#c8f542" opacity="0.35"/>
+        <rect x="520" y="260" width="180" height="140" rx="12" fill="#f2c14e" opacity="0.25"/>
+        <circle cx="860" cy="330" r="70" fill="#c8f542"/>
+        <path d="M250 210 L 600 90 L 950 210 Z" fill="#4a2758"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  <text x="48" y="488" fill="#f2c14e" font-family="DejaVu Sans, sans-serif" font-size="18" letter-spacing="4">KOMEDI</text><text x="48" y="530" fill="#ffe9c7" font-family="DejaVu Sans, sans-serif" font-size="48" font-weight="700">Midnattsbageriet</text>
+</svg>

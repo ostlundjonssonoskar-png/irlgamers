@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1200 600" role="img" aria-label="Lilla maskinverkstan">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2d4a1e"/>
+      <stop offset="100%" stop-color="#10160c"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#10160c" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#10160c" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <circle cx="420" cy="300" r="120" fill="none" stroke="#8fd14f" stroke-width="28"/>
+        <circle cx="420" cy="300" r="40" fill="#c8f542"/>
+        <circle cx="700" cy="340" r="90" fill="none" stroke="#c8f542" stroke-width="22"/>
+        <circle cx="700" cy="340" r="28" fill="#8fd14f"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1200 600" role="img" aria-label="Sommar på Österlen">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c46a2d"/>
+      <stop offset="100%" stop-color="#1a1208"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="45%" stop-color="#1a1208" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#1a1208" stop-opacity="0.92"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#g)"/>
+  
+        <circle cx="930" cy="140" r="70" fill="#c8f542"/>
+        <path d="M0 360 C 200 300, 400 400, 600 340 S 1000 300, 1200 360 L 1200 600 L 0 600 Z" fill="#8a4a1d"/>
+        <path d="M0 430 C 240 390, 480 470, 720 410 S 1040 450, 1200 420 L 1200 600 L 0 600 Z" fill="#c46a2d"/>
+        
+  <rect width="1200" height="600" fill="url(#fade)"/>
+  
+</svg>
