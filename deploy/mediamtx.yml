@@ -5,14 +5,15 @@ logLevel: info
 logDestinations: [stdout]
 
 authMethod: http
-authHTTPAddress: https://www.irlgamers.se/api/mediamtx/auth?token=REPLACE_MEDIA_AUTH_SECRET
+authHTTPAddress: https://www.irlgamers.se/api/streams/auth
 
 api: yes
 apiAddress: 127.0.0.1:9997
 
 rtmp: yes
 rtmpAddress: :1935
-rtmpEncryption: "no"
+rtmpEncryption: optional
+rtmpsAddress: :1936
 
 hls: yes
 hlsAddress: 127.0.0.1:8888
@@ -24,7 +25,7 @@ webrtc: yes
 webrtcAddress: 127.0.0.1:8889
 webrtcAllowOrigin: "*"
 webrtcLocalUDPAddress: :8189
-webrtcAdditionalHosts: [live.irlgamers.se]
+webrtcAdditionalHosts: [stream.irlgamers.se, 185.137.93.90]
 
 rtsp: no
 srt: no

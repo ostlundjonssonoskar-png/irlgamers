@@ -1,39 +1,52 @@
+import { DEFAULT_HLS_BASE_URL, DEFAULT_RTMPS_URL, mediaPath } from "@/lib/stream-auth";
+
+function trimUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim().replace(/\/$/, "");
+  return trimmed || null;
+}
+
 export function livePublicUrl(): string | null {
-  const value = process.env.LIVE_PUBLIC_URL?.replace(/\/$/, "");
-  return value || null;
+  return trimUrl(process.env.LIVE_PUBLIC_URL) || trimUrl(process.env.HLS_BASE_URL) || DEFAULT_HLS_BASE_URL;
 }
 
 export function liveWhipUrl(): string | null {
-  const value = process.env.LIVE_WHIP_URL?.replace(/\/$/, "");
-  return value || livePublicUrl();
+  return trimUrl(process.env.LIVE_WHIP_URL) || `${livePublicUrl()}/webrtc`;
 }
 
 export function liveRtmpUrl(): string | null {
-  const value = process.env.LIVE_RTMP_URL?.replace(/\/$/, "");
-  return value || null;
+  return trimUrl(process.env.LIVE_RTMP_URL) || trimUrl(process.env.RTMPS_URL) || DEFAULT_RTMPS_URL;
 }
 
 export function mediaMtxApiUrl(): string | null {
-  const value = process.env.MEDIAMTX_API_URL?.replace(/\/$/, "");
-  return value || null;
+  return trimUrl(process.env.MEDIAMTX_API_URL);
 }
 
 export function mediaServerConfigured(): boolean {
   return Boolean(livePublicUrl() && mediaMtxApiUrl());
 }
 
-export function hlsPlaybackUrl(slug: string): string | null {
+export function hlsPlaybackUrl(ingestId: string): string | null {
   const base = livePublicUrl();
-  if (!base) {
+  if (!base || !ingestId) {
     return null;
   }
-  return `${base}/${encodeURIComponent(slug)}/index.m3u8`;
+  return `${base}/${mediaPath(ingestId)}/index.m3u8`;
 }
 
-export function whipPublishUrl(slug: string): string | null {
+export function whipPublishUrl(ingestId: string, streamKey: string): string | null {
   const base = liveWhipUrl();
-  if (!base) {
+  if (!base || !ingestId || !streamKey) {
     return null;
   }
-  return `${base}/${encodeURIComponent(slug)}/whip`;
+  const token = new URLSearchParams(streamKey.split("?")[1] ?? "").get("token");
+  const version = new URLSearchParams(streamKey.split("?")[1] ?? "").get("v");
+  const query = new URLSearchParams();
+  if (token) {
+    query.set("token", token);
+  }
+  if (version) {
+    query.set("v", version);
+  }
+  const suffix = query.toString();
+  return `${base}/${mediaPath(ingestId)}/whip${suffix ? `?${suffix}` : ""}`;
 }

@@ -190,6 +190,8 @@ async function createSchema(): Promise<void> {
         title TEXT NOT NULL DEFAULT '',
         category_id BIGINT REFERENCES live_categories(id) ON DELETE SET NULL,
         stream_key TEXT NOT NULL UNIQUE,
+        ingest_id TEXT UNIQUE,
+        key_version INTEGER NOT NULL DEFAULT 0,
         banned BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -218,6 +220,13 @@ async function createSchema(): Promise<void> {
     );
     await client.query(
       "CREATE INDEX IF NOT EXISTS live_channels_category_idx ON live_channels (category_id)",
+    );
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS ingest_id TEXT");
+    await client.query(
+      "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS key_version INTEGER NOT NULL DEFAULT 0",
+    );
+    await client.query(
+      "CREATE UNIQUE INDEX IF NOT EXISTS live_channels_ingest_id_idx ON live_channels (ingest_id) WHERE ingest_id IS NOT NULL",
     );
     await client.query(`
       INSERT INTO live_categories (slug, name, sort_order)

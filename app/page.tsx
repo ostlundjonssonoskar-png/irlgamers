@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { ChannelCard } from "@/components/ChannelCard";
 import { getSessionUser } from "@/lib/auth";
-import { listCategories, listLiveChannels, searchChannels } from "@/lib/channels";
+import { listLiveChannels, searchChannels } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
-import { mediaServerConfigured } from "@/lib/live-config";
 
 export const dynamic = "force-dynamic";
 
@@ -15,48 +14,48 @@ export default async function HomePage({
   const user = await getSessionUser();
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
-
-  if (!hasDatabaseUrl()) {
-    return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-16 text-center">
-        <h1 className="display text-5xl text-[var(--paper)]">IRLGamers Live</h1>
-        <p className="mt-3 text-[var(--muted)]">Databasen är inte ansluten.</p>
-      </main>
-    );
-  }
-
-  const [live, categories, results] = await Promise.all([
-    listLiveChannels(),
-    listCategories(),
-    q ? searchChannels(q) : Promise.resolve([]),
-  ]);
+  const live = hasDatabaseUrl() ? await listLiveChannels().catch(() => []) : [];
+  const results = q && hasDatabaseUrl() ? await searchChannels(q).catch(() => []) : [];
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
-      <section>
-        <p className="eyebrow">IRLGamers / Live</p>
-        <h1 className="display mt-2 text-5xl text-[var(--paper)] sm:text-7xl">Vem är live</h1>
-        <p className="mt-3 max-w-2xl text-[var(--soft)]">
-          Titta gratis på livesändningar. Logga in för att chatta, följa kanaler och sända själv.
-        </p>
-        {user ? (
-          <Link href="/studio" className="btn-primary mt-5 inline-flex min-h-11 items-center px-5">
-            Gå live
-          </Link>
-        ) : (
-          <Link href="/skapa-konto" className="btn-primary mt-5 inline-flex min-h-11 items-center px-5">
-            Skapa konto
-          </Link>
-        )}
+    <main className="mx-auto max-w-[1600px] space-y-10 px-4 py-6 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden rounded-2xl border border-blue-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(47,123,255,0.45),transparent_55%),linear-gradient(180deg,#0d1d45,#071026)] px-6 py-14 sm:px-12">
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(47,123,255,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(47,123,255,0.08)_1px,transparent_1px)] bg-[size:40px_40px]" />
+        <div className="relative max-w-2xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-200">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-400" />
+            {live.length === 0 ? "Ingen sänder just nu" : `${live.length} live nu`}
+          </span>
+          <h1 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-5xl">
+            Titta och sänd <span className="text-blue-400">IRL live</span>
+          </h1>
+          <p className="mt-4 text-base leading-7 text-slate-300">
+            Följ dina favoriter, chatta i realtid och gå live själv med OBS Studio via RTMPS.
+            Du kan titta utan konto — skapa ett för att följa och chatta.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href={user ? "/studio" : "/skapa-konto"}
+              className="rounded-lg bg-[#2f7bff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4a8dff]"
+            >
+              {user ? "Öppna kontrollpanelen" : "Skapa konto gratis"}
+            </Link>
+            {!user ? (
+              <Link href="/logga-in" className="rounded-lg border border-blue-400/30 px-5 py-2.5 text-sm font-semibold text-blue-100 hover:bg-blue-500/10">
+                Logga in
+              </Link>
+            ) : null}
+          </div>
+        </div>
       </section>
 
       {q ? (
         <section>
-          <h2 className="display text-3xl text-[var(--paper)]">Sökresultat</h2>
+          <h2 className="mb-4 text-xl font-bold text-white">Sökresultat</h2>
           {results.length === 0 ? (
-            <p className="mt-3 text-[var(--muted)]">Inga kanaler matchade sökningen.</p>
+            <p className="text-sm text-[#8ea2cc]">Inga kanaler matchade sökningen.</p>
           ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {results.map((channel) => (
                 <ChannelCard key={channel.id} channel={channel} />
               ))}
@@ -66,15 +65,16 @@ export default async function HomePage({
       ) : null}
 
       <section>
-        <h2 className="display text-3xl text-[var(--paper)]">Live nu</h2>
-        {!mediaServerConfigured() ? (
-          <p className="mt-3 text-[var(--muted)]">
-            Ingen sänder just nu. Mediaservern är inte ansluten ännu.
+        <h2 className="mb-4 text-xl font-bold text-white">
+          Live just nu <span className="text-blue-400">·</span>{" "}
+          <span className="text-slate-400">{live.length}</span>
+        </h2>
+        {live.length === 0 ? (
+          <p className="rounded-[10px] border border-dashed border-blue-400/20 px-5 py-10 text-center text-sm text-slate-400">
+            När någon går live dyker kanalen upp här automatiskt.
           </p>
-        ) : live.length === 0 ? (
-          <p className="mt-3 text-[var(--muted)]">Ingen sänder just nu.</p>
         ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {live.map((channel) => (
               <ChannelCard key={channel.id} channel={channel} />
             ))}
@@ -82,24 +82,17 @@ export default async function HomePage({
         )}
       </section>
 
-      <section>
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="display text-3xl text-[var(--paper)]">Kategorier</h2>
-          <Link href="/kategorier" className="text-sm text-[var(--lime)]">
-            Visa alla
-          </Link>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {categories.map((category) => (
-            <Link
-              key={category.id}
-              href={`/kategori/${category.slug}`}
-              className="flex min-h-24 items-end border border-[var(--line)] bg-[linear-gradient(180deg,#1b2118,#0d0f0c)] p-3 text-[var(--paper)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lime)]"
-            >
-              {category.name}
-            </Link>
-          ))}
-        </div>
+      <section className="grid gap-4 md:grid-cols-3">
+        {[
+          ["Gå live med OBS", "Hämta din RTMPS-server och streamingnyckel i kontrollpanelen och klistra in dem i OBS Studio."],
+          ["Följ kanaler", "Följ dina favoriter så syns de överst i sidomenyn när de är live."],
+          ["Chatta live", "Skriv i chatten i realtid med streamern och andra tittare."],
+        ].map(([title, text]) => (
+          <div key={title} className="card">
+            <h3 className="font-semibold text-white">{title}</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-400">{text}</p>
+          </div>
+        ))}
       </section>
     </main>
   );

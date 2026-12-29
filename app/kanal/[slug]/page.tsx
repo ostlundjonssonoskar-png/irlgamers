@@ -33,7 +33,7 @@ export default async function ChannelPage({
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6">
       <section>
-        <LivePlayer src={hlsPlaybackUrl(channel.slug)} live={channel.live} />
+        <LivePlayer src={hlsPlaybackUrl(channel.ingestId)} live={channel.live} />
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm text-[var(--lime)]">

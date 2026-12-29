@@ -19,7 +19,7 @@ export default async function CategoriesPage() {
           <Link
             key={category.id}
             href={`/kategori/${category.slug}`}
-            className="flex min-h-28 items-end border border-[var(--line)] bg-[linear-gradient(180deg,#1b2118,#0d0f0c)] p-4 text-lg text-[var(--paper)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lime)]"
+            className="card flex min-h-28 items-end text-lg text-white"
           >
             {category.name}
           </Link>

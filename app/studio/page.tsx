@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrowserBroadcast } from "@/components/BrowserBroadcast";
+import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
 import { getChannelByUserId, listCategories } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
-import { liveRtmpUrl, mediaServerConfigured, whipPublishUrl } from "@/lib/live-config";
+import { liveRtmpUrl, whipPublishUrl } from "@/lib/live-config";
 import { createChannelAction, rotateKeyAction, updateChannelAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function StudioPage() {
   }
 
   const rtmp = liveRtmpUrl();
-  const whip = whipPublishUrl(channel.slug);
+  const whip = channel.streamKey ? whipPublishUrl(channel.ingestId, channel.streamKey) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -92,34 +93,14 @@ export default async function StudioPage() {
         </button>
       </form>
 
-      <section className="panel space-y-3 p-5">
-        <h2 className="display text-3xl text-[var(--paper)]">OBS</h2>
-        {mediaServerConfigured() && rtmp && channel.streamKey ? (
-          <>
-            <p className="text-sm text-[var(--muted)]">
-              Server och streamnyckel. Dela aldrig nyckeln. Den syns inte i uppspelningsadresser.
-            </p>
-            <p className="text-sm text-[var(--soft)]">Server</p>
-            <code className="block break-all text-sm text-[var(--lime)]">{rtmp}</code>
-            <p className="text-sm text-[var(--soft)]">Streamnyckel</p>
-            <code className="block break-all text-sm text-[var(--lime)]">
-              {channel.slug}?user={channel.slug}&pass={channel.streamKey}
-            </code>
-            <form action={rotateKeyAction}>
-              <button type="submit" className="btn-secondary min-h-11 px-4">
-                Byt streamnyckel
-              </button>
-            </form>
-          </>
-        ) : (
-          <p className="text-sm text-[var(--muted)]">
-            Mediaservern är inte konfigurerad ännu. Streamuppgifter visas när den är ansluten.
-          </p>
-        )}
-      </section>
+      {rtmp && channel.streamKey ? (
+        <ObsPanel serverUrl={rtmp} streamKey={channel.streamKey} rotateAction={rotateKeyAction} />
+      ) : (
+        <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte skapas förrän STREAM_AUTH_SECRET är satt.</p>
+      )}
 
       {channel.streamKey ? (
-        <BrowserBroadcast whipUrl={whip} streamKey={channel.streamKey} slug={channel.slug} />
+        <BrowserBroadcast whipUrl={whip} streamKey={channel.streamKey} slug={channel.ingestId} />
       ) : null}
     </main>
   );

@@ -46,14 +46,15 @@ Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Ut
 
 ## Mediaserver
 
-Vercel kan inte ta emot livevideo. Kör MediaMTX bakom Nginx med TLS på en Linux-VPS, till exempel `live.irlgamers.se`.
+Vercel kan inte ta emot livevideo. Den befintliga MediaMTX-servern körs på `ingest.irlgamers.se` och `stream.irlgamers.se`.
 
-1. Peka DNS för `live.irlgamers.se` mot VPS:en.
-2. Öppna TCP 80, 443 och 1935 samt UDP 8189.
-3. Kör `deploy/setup-media-server.sh` som root med `MEDIA_AUTH_SECRET` och `MEDIAMTX_API_SECRET`.
-4. Sätt samma hemligheter och de publika adresserna i Vercel.
+OBS-server: `rtmps://ingest.irlgamers.se:1936/live`
 
-Streamnyckeln används bara när någon publicerar. Uppspelningsadresser är `https://live.irlgamers.se/<kanal>/index.m3u8` och innehåller ingen nyckel. MediaMTX frågar sajten via `POST /api/mediamtx/auth` innan publicering eller uppspelning tillåts.
+Streamingnyckel: `<kanal-id>?token=<hmac>`
+
+Uppspelning: `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8` utan nyckel.
+
+MediaMTX ska anropa `POST https://www.irlgamers.se/api/streams/auth` vid publicering.
 
 ## Appar
 

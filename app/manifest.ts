@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Livesändningar från IRLGamers.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0d0f0c",
-    theme_color: "#0d0f0c",
+    background_color: "#060b18",
+    theme_color: "#060b18",
     lang: "sv",
     icons: [
       {

@@ -77,7 +77,7 @@ export default async function SubscriptionPage({
       ) : null}
 
       {params.checkout === "success" && !syncError ? (
-        <p className="rounded-2xl border border-[rgba(215,243,106,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
+        <p className="rounded-2xl border border-[rgba(47,123,255,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
           Tack! Prenumerationen är synkad. Livesändningar kan tittas på utan prenumeration.
         </p>
       ) : null}
@@ -87,7 +87,7 @@ export default async function SubscriptionPage({
         </p>
       ) : null}
       {params.bytt ? (
-        <p className="rounded-2xl border border-[rgba(215,243,106,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
+        <p className="rounded-2xl border border-[rgba(47,123,255,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
           Planen är uppdaterad.
         </p>
       ) : null}

@@ -79,7 +79,7 @@ export default async function AdminPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <form action={stopChannelAction}>
-                    <input type="hidden" name="slug" value={channel.slug} />
+                    <input type="hidden" name="slug" value={channel.ingestId ? `live/${channel.ingestId}` : ""} />
                     <button type="submit" className="btn-secondary min-h-10 px-3 text-sm">
                       Stoppa sändning
                     </button>

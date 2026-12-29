@@ -25,6 +25,7 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
         return;
       }
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.crossOrigin = "use-credentials";
         video.src = src;
         await video.play().catch(() => undefined);
         return;
@@ -34,7 +35,13 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
         return;
       }
       if (Hls.isSupported()) {
-        const instance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        const instance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          xhrSetup(xhr) {
+            xhr.withCredentials = true;
+          },
+        });
         hls = instance;
         instance.loadSource(src);
         instance.attachMedia(video);

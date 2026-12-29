@@ -1,6 +1,6 @@
 logLevel: info
 authMethod: http
-authHTTPAddress: http://127.0.0.1:3000/api/mediamtx/auth?token=local-media-auth
+authHTTPAddress: http://127.0.0.1:3000/api/streams/auth
 api: yes
 apiAddress: 127.0.0.1:9997
 rtmp: yes
