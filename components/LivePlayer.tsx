@@ -32,6 +32,9 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
         const instance = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
+          xhrSetup(xhr) {
+            xhr.withCredentials = false;
+          },
         });
         hls = instance;
         instance.loadSource(src);

@@ -52,7 +52,9 @@ OBS-server: `rtmps://ingest.irlgamers.se:1936/live`
 
 Streamingnyckel: `<kanal-id>?token=<hmac>`
 
-Uppspelning går via sajten på `/api/playback/live/<kanal-id>/index.m3u8`. Sajten hämtar `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8`, följer MediaMTX cookie-kontroll och skickar spellistan vidare utan streamnyckel.
+Uppspelning sker direkt från webbläsaren mot `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8`, utan streamnyckel och utan att videon går via Vercel.
+
+MediaMTX svarar först med en omdirigering till `?cookieCheck=1`. Spelaren följer den omdirigeringen utan cookies. Servern behöver därför inte skicka `Access-Control-Allow-Credentials`. `Access-Control-Allow-Origin` måste tillåta sajtens origin, till exempel `https://www.irlgamers.se`. Om uppspelning senare kräver cookien måste Nginx lägga till både `Access-Control-Allow-Credentials: true` och en exakt origin, inte `*`.
 
 MediaMTX ska anropa `POST https://www.irlgamers.se/api/streams/auth` vid publicering.
 

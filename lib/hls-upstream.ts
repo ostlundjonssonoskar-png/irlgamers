@@ -53,6 +53,3 @@ export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
   }
 }
 
-export function rewritePlaylist(playlist: string): string {
-  return playlist;
-}
