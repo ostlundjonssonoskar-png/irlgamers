@@ -30,7 +30,7 @@ export function hlsPlaybackUrl(ingestId: string): string | null {
   if (!base || !ingestId) {
     return null;
   }
-  return `${base}/${mediaPath(ingestId)}/index.m3u8`;
+  return `/api/playback/${mediaPath(ingestId)}/index.m3u8`;
 }
 
 export function whipPublishUrl(ingestId: string, streamKey: string): string | null {

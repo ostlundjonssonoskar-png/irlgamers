@@ -24,12 +24,6 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
       if (!video || !src) {
         return;
       }
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.crossOrigin = "use-credentials";
-        video.src = src;
-        await video.play().catch(() => undefined);
-        return;
-      }
       const Hls = (await import("hls.js")).default;
       if (cancelled) {
         return;
@@ -38,9 +32,6 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
         const instance = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
-          xhrSetup(xhr) {
-            xhr.withCredentials = true;
-          },
         });
         hls = instance;
         instance.loadSource(src);
@@ -50,6 +41,11 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
             setError("Sändningen kunde inte spelas upp.");
           }
         });
+        await video.play().catch(() => undefined);
+        return;
+      }
+      if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = src;
         await video.play().catch(() => undefined);
         return;
       }
