@@ -5,19 +5,21 @@ import { useState } from "react";
 import { LogoutButton } from "@/components/LogoutButton";
 
 type MobileMenuProps = {
-  isAdmin: boolean;
+  signedIn: boolean;
+  isAdmin?: boolean;
 };
 
-export function MobileMenu({ isAdmin }: MobileMenuProps) {
+export function MobileMenu({ signedIn, isAdmin = false }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="md:hidden">
       <button
         type="button"
-        aria-label="Öppna meny"
+        aria-label={open ? "Stäng meny" : "Öppna meny"}
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--paper)]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--paper)]"
       >
         <span className="flex flex-col gap-1.5">
           <span className="block h-0.5 w-5 bg-current" />
@@ -34,15 +36,28 @@ export function MobileMenu({ isAdmin }: MobileMenuProps) {
             <Link href="/prenumeration" onClick={() => setOpen(false)}>
               Prenumeration
             </Link>
-            <Link href="/profil" onClick={() => setOpen(false)}>
-              Profil
-            </Link>
-            {isAdmin ? (
-              <Link href="/admin" onClick={() => setOpen(false)}>
-                Admin
-              </Link>
-            ) : null}
-            <LogoutButton />
+            {signedIn ? (
+              <>
+                <Link href="/profil" onClick={() => setOpen(false)}>
+                  Profil
+                </Link>
+                {isAdmin ? (
+                  <Link href="/admin" onClick={() => setOpen(false)}>
+                    Admin
+                  </Link>
+                ) : null}
+                <LogoutButton />
+              </>
+            ) : (
+              <>
+                <Link href="/logga-in" onClick={() => setOpen(false)}>
+                  Logga in
+                </Link>
+                <Link href="/skapa-konto" onClick={() => setOpen(false)}>
+                  Skapa konto
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : null}
