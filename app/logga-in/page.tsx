@@ -30,6 +30,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="mt-6">
           <AuthForm action={loginAction} submitLabel="Logga in" nextPath={nextPath} />
         </div>
+        <p className="mt-4 text-sm">
+          <Link href="/glomt-losenord" className="text-[var(--lime)] hover:underline">
+            Glömt lösenord?
+          </Link>
+        </p>
         <p className="mt-5 text-sm text-[var(--muted)]">
           Inget konto än?{" "}
           <Link href="/skapa-konto" className="text-[var(--lime)] hover:underline">

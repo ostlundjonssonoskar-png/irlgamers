@@ -31,6 +31,9 @@ Tabellerna skapas automatiskt vid första anropet mot databasen. Ingen manuell m
 | `BLOB_READ_WRITE_TOKEN` | Nej | Krävs bara för direktuppladdning av affisch och video till Vercel Blob. Saknas token döljs uppladdningen och URL-fält används i stället. |
 | `STRIPE_SECRET_KEY` | Ja, för betalning | Stripe-hemlighet. Saknas den säger plansidan att betalningar inte är tillgängliga ännu. Prenumerationer ges aldrig bort gratis. |
 | `STRIPE_WEBHOOK_SECRET` | Ja, för webhook | Signeringshemlighet för `POST /api/stripe/webhook`. |
+| `RESEND_API_KEY` | Ja, för glömt lösenord | Resend-nyckel för återställningsmejl. Saknas den kraschar sidan inte; felet loggas på servern. |
+| `EMAIL_FROM` | Nej | Avsändare för återställningsmejl. Måste vara en adress på `irlgamers.se`. Standard: `IRLGamers <noreply@irlgamers.se>`. |
+| `SITE_URL` | Nej | Fast sajtadress för länkar i återställningsmejl. I produktion används `https://www.irlgamers.se` om variabeln saknas. |
 
 Bygget fungerar även om `DATABASE_URL` eller Stripe-nycklar saknas.
 
@@ -74,8 +77,9 @@ Att registrera sig med ägaradressen ger **inte** admin automatiskt. En främlin
 1. Koppla Neon Postgres så att `DATABASE_URL` finns.
 2. Lägg till `AUTH_SECRET` och `ADMIN_SETUP_CODE`.
 3. Lägg till `STRIPE_SECRET_KEY` och `STRIPE_WEBHOOK_SECRET`, och peka Stripe-webhooken mot `/api/stripe/webhook`.
-4. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
-5. Deploya. Hobby-planen räcker.
+4. Lägg till `RESEND_API_KEY`. `EMAIL_FROM` kan lämnas tom; då används `IRLGamers <noreply@irlgamers.se>`. Verifiera domänen `irlgamers.se` i Resend.
+5. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
+6. Deploya. Hobby-planen räcker.
 
 Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js. HLS begränsas till planens upplösning. För MP4/WebM kan admin ange separata 720p-, 1080p- och 4K-källor.
 
