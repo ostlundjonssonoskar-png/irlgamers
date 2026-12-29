@@ -5,10 +5,11 @@ import { useState } from "react";
 type ObsPanelProps = {
   serverUrl: string;
   streamKey: string;
-  rotateAction: () => Promise<void>;
+  rotateAction: (formData: FormData) => Promise<void>;
+  returnTo?: string;
 };
 
-export function ObsPanel({ serverUrl, streamKey, rotateAction }: ObsPanelProps) {
+export function ObsPanel({ serverUrl, streamKey, rotateAction, returnTo = "/studio" }: ObsPanelProps) {
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState<"server" | "key" | null>(null);
 
@@ -19,13 +20,15 @@ export function ObsPanel({ serverUrl, streamKey, rotateAction }: ObsPanelProps) 
   }
 
   return (
-    <section className="card space-y-5">
+    <section className="card space-y-5 p-5">
       <h2 className="text-3xl font-bold text-white">Anslut OBS Studio</h2>
       <div className="rounded-[10px] border border-[#c9a227]/70 bg-[#1a1608] px-4 py-4 text-[#f0d56a]">
         Dela aldrig din streamingnyckel. Den som har den kan sända på din kanal.
       </div>
       <div>
-        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">Server (RTMPS – krypterad)</p>
+        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">
+          {serverUrl.startsWith("rtmps://") ? "Server (RTMPS – krypterad)" : "Server"}
+        </p>
         <input
           readOnly
           value={serverUrl}
@@ -55,6 +58,7 @@ export function ObsPanel({ serverUrl, streamKey, rotateAction }: ObsPanelProps) 
         </div>
       </div>
       <form action={rotateAction}>
+        <input type="hidden" name="next" value={returnTo} />
         <button type="submit" className="w-full rounded-[10px] border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300">
           Skapa ny nyckel
         </button>
