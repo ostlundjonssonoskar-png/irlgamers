@@ -31,12 +31,12 @@ export default async function EditFilmPage({ params }: EditFilmPageProps) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-      <Link href="/admin" className="text-sm text-amber-300 hover:underline">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-10 sm:px-8">
+      <Link href="/admin" className="text-sm text-[var(--lime)] hover:underline">
         ← Tillbaka till admin
       </Link>
-      <div className="rounded-3xl border border-white/10 bg-[#12141c] p-5 sm:p-6">
-        <h1 className="mb-4 text-2xl font-semibold text-white">Redigera film</h1>
+      <div className="panel p-5 sm:p-6">
+        <h1 className="display mb-4 text-4xl text-[var(--paper)]">Redigera film</h1>
         <FilmForm film={film} blobEnabled={blobUploadsEnabled()} />
       </div>
     </main>

@@ -39,12 +39,12 @@ export function PlanPicker({
   return (
     <div className="space-y-6">
       <div className="flex justify-center">
-        <div className="inline-flex rounded-full border border-white/10 bg-[#12141c] p-1">
+        <div className="inline-flex rounded-full border border-[var(--line)] bg-[var(--panel)] p-1">
           <button
             type="button"
             onClick={() => setInterval("month")}
             className={`rounded-full px-4 py-2 text-sm ${
-              interval === "month" ? "bg-amber-400 font-semibold text-black" : "text-zinc-300"
+              interval === "month" ? "bg-[var(--lime)] font-semibold text-black" : "text-[var(--soft)]"
             }`}
           >
             Månadsvis
@@ -53,7 +53,7 @@ export function PlanPicker({
             type="button"
             onClick={() => setInterval("year")}
             className={`rounded-full px-4 py-2 text-sm ${
-              interval === "year" ? "bg-amber-400 font-semibold text-black" : "text-zinc-300"
+              interval === "year" ? "bg-[var(--lime)] font-semibold text-black" : "text-[var(--soft)]"
             }`}
           >
             Årsvis
@@ -70,26 +70,26 @@ export function PlanPicker({
           return (
             <article
               key={plan.id}
-              className="flex flex-col rounded-3xl border border-white/10 bg-[#12141c] p-5"
+              className="panel flex flex-col p-5"
             >
-              <h2 className="text-xl font-semibold text-white">{plan.name}</h2>
-              <p className="mt-2 text-sm text-zinc-400">{plan.description}</p>
-              <p className="mt-4 text-3xl font-semibold text-white">
+              <h2 className="display text-3xl text-[var(--paper)]">{plan.name}</h2>
+              <p className="mt-2 text-sm text-[var(--muted)]">{plan.description}</p>
+              <p className="mt-4 text-3xl font-semibold text-[var(--paper)]">
                 {formatSek(price)}
-                <span className="text-base font-normal text-zinc-400">
+                <span className="text-base font-normal text-[var(--muted)]">
                   /{interval === "year" ? "år" : "mån"}
                 </span>
               </p>
               {interval === "year" ? (
-                <p className="mt-1 text-sm text-amber-200">
+                <p className="mt-1 text-sm text-[var(--lime)]">
                   Spara {formatSek(savings)} jämfört med månadsbetalning
                 </p>
               ) : (
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   eller {formatSek(plan.yearlyOre)}/år
                 </p>
               )}
-              <ul className="mt-4 space-y-1 text-sm text-zinc-300">
+              <ul className="mt-4 space-y-1 text-sm text-[var(--soft)]">
                 {plan.features.map((feature) => (
                   <li key={feature}>• {feature}</li>
                 ))}
@@ -100,7 +100,7 @@ export function PlanPicker({
                 <button
                   type="submit"
                   disabled={!paymentsEnabled || pending || isCurrent}
-                  className="w-full rounded-xl bg-amber-400 px-4 py-2.5 font-semibold text-black transition hover:bg-amber-300 disabled:opacity-50"
+                  className="btn-primary w-full"
                 >
                   {isCurrent
                     ? "Nuvarande plan"

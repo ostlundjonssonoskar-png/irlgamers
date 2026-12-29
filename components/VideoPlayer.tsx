@@ -104,7 +104,7 @@ export function VideoPlayer({
         Din webbläsare stöder inte videouppspelning.
       </video>
       {error ? (
-        <p className="border-t border-white/10 px-4 py-3 text-sm text-amber-200">{error}</p>
+        <p className="border-t border-white/10 px-4 py-3 text-sm text-[var(--lime)]">{error}</p>
       ) : null}
     </div>
   );

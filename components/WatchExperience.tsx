@@ -41,12 +41,12 @@ export function WatchExperience({
   if (showAd && ad) {
     return (
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-black">
-        <div className="flex items-center justify-between px-4 py-3 text-sm text-zinc-300">
+        <div className="flex items-center justify-between px-4 py-3 text-sm text-[var(--soft)]">
           <span>Reklam</span>
           <button
             type="button"
             onClick={() => setShowAd(false)}
-            className="rounded-full border border-white/15 px-3 py-1 text-white hover:bg-white/5"
+            className="rounded-full border border-white/15 px-3 py-1 text-[var(--paper)] hover:bg-white/5"
           >
             Hoppa över
           </button>
@@ -59,7 +59,7 @@ export function WatchExperience({
               alt="Reklam"
               className="aspect-video w-full object-contain bg-black"
             />
-            <p className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+            <p className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs text-[var(--paper)]">
               Filmen börjar om {secondsLeft} s
             </p>
           </div>

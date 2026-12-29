@@ -21,17 +21,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-      <div className="rounded-3xl border border-white/10 bg-[#12141c] p-6 shadow-2xl sm:p-8">
-        <h1 className="text-2xl font-semibold text-white">Logga in</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+      <div className="panel p-6 sm:p-8">
+        <p className="eyebrow">IRLGamers-konto</p>
+        <h1 className="display mt-4 text-5xl text-[var(--paper)]">Logga in</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
           Logga in för att se filmerna på IRLGamers.
         </p>
         <div className="mt-6">
           <AuthForm action={loginAction} submitLabel="Logga in" nextPath={nextPath} />
         </div>
-        <p className="mt-5 text-sm text-zinc-400">
+        <p className="mt-5 text-sm text-[var(--muted)]">
           Inget konto än?{" "}
-          <Link href="/skapa-konto" className="text-amber-300 hover:underline">
+          <Link href="/skapa-konto" className="text-[var(--lime)] hover:underline">
             Skapa konto
           </Link>
         </p>

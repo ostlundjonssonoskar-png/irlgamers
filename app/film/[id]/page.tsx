@@ -24,8 +24,8 @@ export default async function WatchPage({ params }: WatchPageProps) {
   if (!hasDatabaseUrl()) {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold text-white">Filmen kan inte visas just nu</h1>
-        <p className="mt-2 text-zinc-400">Databasen är inte ansluten.</p>
+        <h1 className="display text-4xl text-[var(--paper)]">Filmen kan inte visas just nu</h1>
+        <p className="mt-2 text-[var(--muted)]">Databasen är inte ansluten.</p>
       </main>
     );
   }
@@ -62,12 +62,12 @@ export default async function WatchPage({ params }: WatchPageProps) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-      <Link href="/" className="text-sm text-amber-300 hover:underline">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-5 py-10 sm:px-8">
+      <Link href="/" className="text-sm text-[var(--lime)] hover:underline">
         ← Tillbaka till katalogen
       </Link>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
+        <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--panel-2)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={film.posterUrl}
@@ -77,49 +77,40 @@ export default async function WatchPage({ params }: WatchPageProps) {
         </div>
         <div className="space-y-4">
           <div>
-            <p className="text-sm uppercase tracking-wide text-amber-300">
+            <p className="eyebrow">
               {film.genre} · {film.year}
             </p>
-            <h1 className="mt-1 text-3xl font-semibold text-white sm:text-4xl">
+            <h1 className="display mt-4 text-5xl text-[var(--paper)] sm:text-6xl">
               {film.title}
             </h1>
           </div>
-          <p className="max-w-2xl leading-7 text-zinc-300">{film.description}</p>
+          <p className="max-w-2xl leading-7 text-[var(--soft)]">{film.description}</p>
         </div>
       </div>
 
       {player ? (
         player
       ) : user ? (
-        <div className="rounded-2xl border border-white/10 bg-[#12141c] px-6 py-10 text-center">
-          <h2 className="text-xl font-semibold text-white">Välj en plan för att titta</h2>
-          <p className="mx-auto mt-2 max-w-lg text-zinc-400">
+        <div className="panel px-6 py-10 text-center">
+          <h2 className="display text-4xl text-[var(--paper)]">Välj en plan för att titta</h2>
+          <p className="mx-auto mt-2 max-w-lg text-[var(--muted)]">
             Du behöver en aktiv prenumeration för att spela upp filmen.
           </p>
-          <Link
-            href="/prenumeration"
-            className="mt-5 inline-block rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black hover:bg-amber-300"
-          >
+          <Link href="/prenumeration" className="btn-primary mt-5">
             Se planerna
           </Link>
         </div>
       ) : (
-        <div className="rounded-2xl border border-white/10 bg-[#12141c] px-6 py-10 text-center">
-          <h2 className="text-xl font-semibold text-white">Logga in för att titta</h2>
-          <p className="mx-auto mt-2 max-w-lg text-zinc-400">
+        <div className="panel px-6 py-10 text-center">
+          <h2 className="display text-4xl text-[var(--paper)]">Logga in för att titta</h2>
+          <p className="mx-auto mt-2 max-w-lg text-[var(--muted)]">
             Du behöver ett konto och en prenumeration för att spela upp filmen.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href={`/logga-in?next=/film/${film.id}`}
-              className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black hover:bg-amber-300"
-            >
+            <Link href={`/logga-in?next=/film/${film.id}`} className="btn-primary">
               Logga in
             </Link>
-            <Link
-              href="/skapa-konto"
-              className="rounded-full border border-white/15 px-5 py-2.5 text-white hover:bg-white/5"
-            >
+            <Link href="/skapa-konto" className="btn-secondary">
               Skapa konto
             </Link>
           </div>

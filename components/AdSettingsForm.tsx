@@ -17,27 +17,27 @@ export function AdSettingsForm({ currentUrl, currentKind }: AdSettingsFormProps)
   return (
     <form action={formAction} className="space-y-4">
       <label className="block space-y-1.5">
-        <span className="text-sm text-zinc-300">Reklam-URL (video eller bild)</span>
+        <span className="text-sm text-[var(--soft)]">Reklam-URL (video eller bild)</span>
         <input
           name="adUrl"
           type="url"
           defaultValue={currentUrl}
           placeholder="https://"
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
+          className="field"
         />
       </label>
       <label className="block space-y-1.5">
-        <span className="text-sm text-zinc-300">Typ</span>
+        <span className="text-sm text-[var(--soft)]">Typ</span>
         <select
           name="adKind"
           defaultValue={currentKind}
-          className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-white outline-none focus:border-amber-300/60"
+          className="field"
         >
           <option value="video">Video</option>
           <option value="image">Bild</option>
         </select>
       </label>
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-[var(--muted)]">
         Lämna adressen tom och spara för att ta bort reklamen. Då hoppar
         720p-planen över pausen.
       </p>
@@ -47,12 +47,12 @@ export function AdSettingsForm({ currentUrl, currentKind }: AdSettingsFormProps)
         </p>
       ) : null}
       {state.success ? (
-        <p className="text-sm text-amber-100">{state.success}</p>
+        <p className="text-sm text-[var(--lime)]">{state.success}</p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-xl bg-amber-400 px-4 py-2.5 font-semibold text-black hover:bg-amber-300 disabled:opacity-60"
+        className="btn-primary"
       >
         {pending ? "Sparar…" : "Spara reklam"}
       </button>
