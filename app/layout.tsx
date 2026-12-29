@@ -1,33 +1,42 @@
-import type { Metadata } from "next";
-import { Bebas_Neue, Inter, Oswald } from "next/font/google";
-import { SiteChrome } from "@/components/SiteChrome";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SITE_DOMAIN, SITE_NAME } from "@/lib/constants";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { SiteShell } from "@/components/SiteShell";
+import { SITE_NAME } from "@/lib/constants";
 import "./globals.css";
 
 const inter = Inter({
-  variable: "--font-inter",
+  variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
-const bebas = Bebas_Neue({
-  variable: "--font-bebas",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
   subsets: ["latin"],
-  weight: "400",
-});
-
-const oswald = Oswald({
-  variable: "--font-oswald",
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
+  weight: ["500"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: `${SITE_NAME} – Filmer`,
+    default: `${SITE_NAME} – Titta och sänd live`,
     template: `%s · ${SITE_NAME}`,
   },
-  description: `Se filmer på ${SITE_NAME}. Streamingsajt för ${SITE_DOMAIN}.`,
+  description: "Titta på livesändningar på IRLGamers, följ kanaler, chatta och sänd själv.",
+  applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: "/irlgamers-logo.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#060b18",
 };
 
 export default function RootLayout({
@@ -36,21 +45,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="sv"
-      className={`${inter.variable} ${bebas.variable} ${oswald.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-full flex-col">
-        <SiteChrome
-          header={<SiteHeader />}
-          footer={
-            <footer className="border-t border-[var(--line)] px-4 py-6 text-center text-sm text-[var(--muted)]">
-              {SITE_NAME} · {SITE_DOMAIN}
-            </footer>
-          }
-        >
-          {children}
-        </SiteChrome>
+    <html lang="sv" className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}>
+      <body className="min-h-full bg-[#060b18] text-[#e7eeff]">
+        <SiteShell>{children}</SiteShell>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

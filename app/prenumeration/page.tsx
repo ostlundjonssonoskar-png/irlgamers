@@ -61,11 +61,11 @@ export default async function SubscriptionPage({
       <div>
         <p className="eyebrow">Prenumeration</p>
         <h1 className="display mt-4 text-5xl text-[var(--paper)] sm:text-6xl">
-          Välj hur du vill titta
+          Din prenumeration
         </h1>
         <p className="mt-3 max-w-2xl text-[var(--muted)]">
-          Tre planer i svenska kronor. Byt eller avsluta när du vill, direkt här
-          på sajten.
+          Livesändningar är gratis. Den här sidan finns kvar så att befintliga
+          prenumeranter kan se, byta eller avsluta sin plan.
         </p>
       </div>
 
@@ -77,8 +77,8 @@ export default async function SubscriptionPage({
       ) : null}
 
       {params.checkout === "success" && !syncError ? (
-        <p className="rounded-2xl border border-[rgba(215,243,106,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
-          Tack! Prenumerationen är synkad och du kan börja titta direkt.
+        <p className="rounded-2xl border border-[rgba(47,123,255,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
+          Tack! Prenumerationen är synkad. Livesändningar kan tittas på utan prenumeration.
         </p>
       ) : null}
       {params.checkout === "cancel" ? (
@@ -87,7 +87,7 @@ export default async function SubscriptionPage({
         </p>
       ) : null}
       {params.bytt ? (
-        <p className="rounded-2xl border border-[rgba(215,243,106,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
+        <p className="rounded-2xl border border-[rgba(47,123,255,0.35)] bg-[var(--lime-soft)] px-5 py-4 text-[var(--lime)]">
           Planen är uppdaterad.
         </p>
       ) : null}
@@ -152,16 +152,24 @@ export default async function SubscriptionPage({
           <Link href="/skapa-konto" className="text-[var(--lime)] hover:underline">
             skapa konto
           </Link>{" "}
-          för att välja en plan.
+          för att hantera en befintlig prenumeration.
         </div>
       ) : null}
 
-      <PlanPicker
-        paymentsEnabled={paymentsEnabled && Boolean(user)}
-        currentPlan={subscription?.plan}
-        currentInterval={subscription?.interval}
-        hasActiveSubscription={active}
-      />
+      {user && !subscription ? (
+        <p className="panel px-5 py-4 text-[var(--soft)]">
+          Du har ingen prenumeration. Livesändningar kan tittas på gratis.
+        </p>
+      ) : null}
+
+      {subscription ? (
+        <PlanPicker
+          paymentsEnabled={paymentsEnabled && Boolean(user)}
+          currentPlan={subscription.plan}
+          currentInterval={subscription.interval}
+          hasActiveSubscription={active}
+        />
+      ) : null}
     </main>
   );
 }

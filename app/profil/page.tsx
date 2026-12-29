@@ -37,23 +37,28 @@ export default async function ProfilePage() {
         ) : null}
       </section>
       <section className="panel space-y-3 p-6">
-        <p className="text-sm text-[var(--muted)]">Prenumeration</p>
-        {subscription ? (
-          <>
-            <p className="text-lg text-[var(--paper)]">
-              {planLabel(subscription.plan, subscription.interval)}
-            </p>
-            <p className="text-sm text-[var(--muted)]">
-              Status: {active ? "aktiv" : subscription.status}
-            </p>
-          </>
-        ) : (
-          <p className="text-[var(--soft)]">Du har ingen aktiv plan ännu.</p>
-        )}
-        <Link href="/prenumeration" className="btn-primary mt-2">
-          Hantera plan
+        <p className="text-sm text-[var(--muted)]">Kanal</p>
+        <p className="text-[var(--soft)]">
+          Livesändningar är gratis att titta på. Skapa en kanal för att sända själv.
+        </p>
+        <Link href="/studio" className="btn-primary mt-2">
+          Öppna studion
         </Link>
       </section>
+      {subscription ? (
+        <section className="panel space-y-3 p-6">
+          <p className="text-sm text-[var(--muted)]">Befintlig prenumeration</p>
+          <p className="text-lg text-[var(--paper)]">
+            {planLabel(subscription.plan, subscription.interval)}
+          </p>
+          <p className="text-sm text-[var(--muted)]">
+            Status: {active ? "aktiv" : subscription.status}
+          </p>
+          <Link href="/prenumeration" className="btn-secondary mt-2">
+            Hantera eller avsluta prenumeration
+          </Link>
+        </section>
+      ) : null}
       <section className="panel space-y-4 p-6">
         <div>
           <p className="text-sm text-[var(--muted)]">Lösenord</p>

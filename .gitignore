@@ -44,3 +44,11 @@ next-env.d.ts
 # python
 __pycache__/
 *.pyc
+
+# Android signing material and local SDK path
+*.jks
+*.keystore
+android-tv/local.properties
+android-tv/.gradle/
+android-tv/app/build/
+android-tv/build/

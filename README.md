@@ -1,8 +1,8 @@
 # IRLGamers
 
-Svensk filmsajt för [irlgamers.se](https://irlgamers.se). Besökare kan bläddra bland filmer och skapa konto. Uppspelning kräver en aktiv prenumeration. Administratörer kan alltid titta och är de enda som kan lägga till, redigera och ta bort filmer.
+Svensk livesajt för [irlgamers.se](https://www.irlgamers.se). Besökare kan titta gratis på livesändningar. Konto behövs för chatt, för att följa kanaler och för att sända. Administratörer kan moderera kanaler, stoppa sändningar och hantera kategorier.
 
-Katalogen startar tom. Lägg bara upp material som ni har rätt att visa. Sajten hämtar, bäddar inte in och proxar inte innehåll från streamingtjänster.
+Film katalogen, filmuppspelning och filmhantering är borttagna från gränssnittet. Befintliga filmtabeller och lagrad data raderas inte.
 
 ## Kom igång lokalt
 
@@ -21,75 +21,55 @@ npm run dev
 
 Tabellerna skapas automatiskt vid första anropet mot databasen. Ingen manuell migrering behövs.
 
+För lokal livesändning, starta MediaMTX med `deploy/mediamtx.local.yml` och sätt de lokala mediavariablerna i `.env.local`.
+
 ## Miljövariabler
 
 | Variabel | Krävs | Beskrivning |
 | --- | --- | --- |
 | `DATABASE_URL` | Ja, i drift | Postgres-anslutning. På Vercel: Neon, gärna poolad URL. |
-| `AUTH_SECRET` | Ja, i drift | Hemlighet för signerade httpOnly-sessionscookies. Minst 16 tecken, gärna `openssl rand -base64 32`. |
-| `ADMIN_SETUP_CODE` | Ja, för att bli admin | Engångskod som ägaren anger efter inloggning. Hårdkoda den aldrig. |
-| `BLOB_READ_WRITE_TOKEN` | Nej | Krävs bara för direktuppladdning av affisch och video till Vercel Blob. Saknas token döljs uppladdningen och URL-fält används i stället. |
-| `STRIPE_SECRET_KEY` | Ja, för betalning | Stripe-hemlighet. Saknas den säger plansidan att betalningar inte är tillgängliga ännu. Prenumerationer ges aldrig bort gratis. |
-| `STRIPE_WEBHOOK_SECRET` | Ja, för webhook | Signeringshemlighet för `POST /api/stripe/webhook`. |
-| `RESEND_API_KEY` | Ja, för glömt lösenord | Resend-nyckel för återställningsmejl. Saknas den kraschar sidan inte; felet loggas på servern. |
-| `EMAIL_FROM` | Nej | Avsändare för återställningsmejl. Måste vara en adress på `irlgamers.se`. Standard: `IRLGamers <noreply@irlgamers.se>`. |
-| `SITE_URL` | Nej | Fast sajtadress för länkar i återställningsmejl. I produktion används `https://www.irlgamers.se` om variabeln saknas. |
+| `AUTH_SECRET` | Ja, i drift | Hemlighet för signerade httpOnly-sessionscookies. |
+| `ADMIN_SETUP_CODE` | Ja, för att bli admin | Engångskod som ägaren anger efter inloggning. |
+| `STRIPE_SECRET_KEY` | För befintliga prenumerationer | Behålls så att den som redan prenumererar kan hantera eller avsluta planen. |
+| `STRIPE_WEBHOOK_SECRET` | För Stripe-webhook | Signeringshemlighet för `POST /api/stripe/webhook`. |
+| `RESEND_API_KEY` | För glömt lösenord | Saknas den kraschar sidan inte. |
+| `EMAIL_FROM` | Nej | Avsändare för återställningsmejl. |
+| `SITE_URL` | Nej | Fast sajtadress för länkar i återställningsmejl. |
+| `LIVE_PUBLIC_URL` | För uppspelning | Publik HTTPS-adress till mediaservern, till exempel `https://live.irlgamers.se`. |
+| `LIVE_WHIP_URL` | Nej | WHIP-adress för sändning från webbläsaren. Standard är `LIVE_PUBLIC_URL`. |
+| `LIVE_RTMP_URL` | För OBS | RTMP-server, till exempel `rtmp://live.irlgamers.se:1935`. |
+| `MEDIAMTX_API_URL` | För live-status | MediaMTX API, i produktion samma HTTPS-värd som Nginx skyddar med bearer-hemlighet. |
+| `MEDIAMTX_API_SECRET` | I produktion | Bearer-hemlighet som Nginx kräver för `/v3/`. |
+| `MEDIA_AUTH_SECRET` | Ja, med mediaserver | Hemlighet i MediaMTX auth-URL mot `/api/mediamtx/auth`. |
 
-Bygget fungerar även om `DATABASE_URL` eller Stripe-nycklar saknas.
+Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Utan mediaserver visas att ingen sänder.
 
-## Prenumerationer
+## Mediaserver
 
-| Plan | Månad | År |
-| --- | --- | --- |
-| 720p med reklam | 29 kr | 100 kr |
-| 1080p reklamfritt | 79 kr | 300 kr |
-| 4K reklamfritt | 130 kr | 500 kr |
+Vercel kan inte ta emot livevideo. Den befintliga MediaMTX-servern körs på `ingest.irlgamers.se` och `stream.irlgamers.se`.
 
-Betalning sker med Stripe Checkout i prenumerationsläge och SEK. Priserna skapas automatiskt via `lookup_key`, så produkterna behöver inte läggas upp manuellt i Stripe.
+OBS-server: `rtmps://ingest.irlgamers.se:1936/live`
 
-När användaren kommer tillbaka från Checkout synkas prenumerationen direkt. Därefter håller webhooken status aktuell.
+Streamingnyckel: `<kanal-id>?token=<hmac>`
 
-### Stripe-webhook
+Uppspelning: `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8` utan nyckel.
 
-Sökväg: `https://<er-domän>/api/stripe/webhook`
+MediaMTX ska anropa `POST https://www.irlgamers.se/api/streams/auth` vid publicering.
 
-Prenumerera på:
+## Appar
 
-- `checkout.session.completed`
-- `customer.subscription.created`
-- `customer.subscription.updated`
-- `customer.subscription.deleted`
-- `invoice.payment_failed`
+Telefoner kan installera sajten från `/installera`. Android TV-appen laddas ner från `/tv`. Signering beskrivs i `android-tv/SIGNING.md`. Privata nycklar ska inte checkas in.
 
-Användare kan se sin plan, byta plan och avsluta vid periodens slut på `/prenumeration`.
+## Befintliga prenumerationer
+
+`/prenumeration` finns kvar för den som redan har en Stripe-prenumeration. Sidan syns inte i huvudmenyn och nya prenumerationer marknadsförs inte. Livesändningar kräver ingen prenumeration.
 
 ## Så blir ägaren administratör
 
-1. Sätt `ADMIN_SETUP_CODE` i Vercel (Production och Preview) till en lång slumpmässig kod.
-2. Skapa ett konto på sajten med `oskarjonsson@irlgamers.se`.
+1. Sätt `ADMIN_SETUP_CODE` i Vercel.
+2. Skapa ett konto med `oskarjonsson@irlgamers.se`.
 3. Logga in och öppna `/admin`.
-4. Ange installationskoden. Rollen sparas i databasen.
-
-Att registrera sig med ägaradressen ger **inte** admin automatiskt. En främling kan alltså inte bli administratör bara genom att hinna skapa kontot först. Utan koden stannar kontot som vanlig användare.
-
-## Vercel
-
-1. Koppla Neon Postgres så att `DATABASE_URL` finns.
-2. Lägg till `AUTH_SECRET` och `ADMIN_SETUP_CODE`.
-3. Lägg till `STRIPE_SECRET_KEY` och `STRIPE_WEBHOOK_SECRET`, och peka Stripe-webhooken mot `/api/stripe/webhook`.
-4. Lägg till `RESEND_API_KEY`. `EMAIL_FROM` kan lämnas tom; då används `IRLGamers <noreply@irlgamers.se>`. Verifiera domänen `irlgamers.se` i Resend.
-5. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
-6. Deploya. Hobby-planen räcker.
-
-Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js. HLS begränsas till planens upplösning. För MP4/WebM kan admin ange separata 720p-, 1080p- och 4K-källor.
-
-## Filmsidan `/film`
-
-`/film` är en separat tittarsida med påhittade demotitlar, egen grafik och korta exempelvideor. Befintliga filmsidor under `/film/[id]` är oförändrade och hör till katalogen på startsidan.
-
-Detaljvyer för demokatalogen ligger under `/film/titel/[slug]`, så de krockar inte med de numeriska adresserna `/film/[id]`.
-
-Byt katalog i `lib/stream/catalog.ts`. Där pekar varje titel på affisch, hero-bild och `videoUrl`. Egna filer kan ligga i `public/stream/` eller vara adresser till material ni har rätt att visa.
+4. Ange installationskoden.
 
 ## Skript
 
