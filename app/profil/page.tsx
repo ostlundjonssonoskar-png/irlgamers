@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { changePasswordAction } from "@/app/actions/auth";
+import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getSessionUser } from "@/lib/auth";
 import { hasDatabaseUrl } from "@/lib/db";
@@ -51,6 +53,16 @@ export default async function ProfilePage() {
         <Link href="/prenumeration" className="btn-primary mt-2">
           Hantera plan
         </Link>
+      </section>
+      <section className="panel space-y-4 p-6">
+        <div>
+          <p className="text-sm text-[var(--muted)]">Lösenord</p>
+          <h2 className="mt-1 text-lg text-[var(--paper)]">Byt lösenord</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Ange ditt nuvarande lösenord och välj sedan ett nytt.
+          </p>
+        </div>
+        <ChangePasswordForm action={changePasswordAction} email={user.email} />
       </section>
       <LogoutButton />
     </main>

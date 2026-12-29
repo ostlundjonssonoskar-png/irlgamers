@@ -121,6 +121,24 @@ async function createSchema(): Promise<void> {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )
     `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS password_reset_tokens (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS password_reset_requests (
+        email TEXT PRIMARY KEY,
+        window_started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        request_count INTEGER NOT NULL DEFAULT 0,
+        last_requested_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
     await client.query(
       "CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)",
     );
@@ -147,6 +165,12 @@ async function createSchema(): Promise<void> {
     );
     await client.query(
       "CREATE INDEX IF NOT EXISTS films_featured_idx ON films (is_featured) WHERE is_featured = TRUE",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id_idx ON password_reset_tokens (user_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS password_reset_tokens_expires_at_idx ON password_reset_tokens (expires_at)",
     );
     await client.query("COMMIT");
   } catch (error) {

@@ -171,6 +171,37 @@ export async function findUserByEmail(email: string): Promise<UserRow | null> {
   return result.rows[0] ?? null;
 }
 
+export async function findUserById(userId: string): Promise<UserRow | null> {
+  const result = await query<UserRow>(
+    `SELECT id::text, email, is_admin, password_hash
+     FROM users WHERE id = $1`,
+    [userId],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function updateUserPassword(
+  userId: string,
+  passwordHash: string,
+): Promise<void> {
+  await query("UPDATE users SET password_hash = $1 WHERE id = $2", [
+    passwordHash,
+    userId,
+  ]);
+}
+
+export async function destroySessionsForUser(userId: string): Promise<void> {
+  await query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE, "", {
+    ...cookieOptions(new Date(0)),
+    maxAge: 0,
+  });
+}
+
 export async function createUser(
   email: string,
   passwordHash: string,
