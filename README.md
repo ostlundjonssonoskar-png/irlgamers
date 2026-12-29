@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IRLGamers
 
-## Getting Started
+Svensk filmsajt för [irlgamers.se](https://irlgamers.se). Besökare kan bläddra bland filmer, skapa konto och titta i spelaren efter inloggning. Endast administratörer kan lägga till, redigera och ta bort filmer.
 
-First, run the development server:
+Katalogen startar tom. Lägg bara upp material som ni har rätt att visa. Sajten hämtar, bäddar inte in och proxar inte innehåll från streamingtjänster.
+
+## Kom igång lokalt
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+Fyll i `.env.local` och starta sedan:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Öppna [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Tabellerna skapas automatiskt vid första anropet mot databasen. Ingen manuell migrering behövs.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Miljövariabler
 
-## Learn More
+| Variabel | Krävs | Beskrivning |
+| --- | --- | --- |
+| `DATABASE_URL` | Ja, i drift | Postgres-anslutning. På Vercel: Neon, gärna poolad URL. |
+| `AUTH_SECRET` | Ja, i drift | Hemlighet för signerade httpOnly-sessionscookies. Minst 16 tecken, gärna `openssl rand -base64 32`. |
+| `ADMIN_SETUP_CODE` | Ja, för att bli admin | Engångskod som ägaren anger efter inloggning. Hårdkoda den aldrig. |
+| `BLOB_READ_WRITE_TOKEN` | Nej | Krävs bara för direktuppladdning av affisch och video till Vercel Blob. Saknas token döljs uppladdningen och URL-fält används i stället. |
 
-To learn more about Next.js, take a look at the following resources:
+Bygget fungerar även om `DATABASE_URL` saknas. Då visas ett vänligt meddelande i stället för katalogen.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Så blir ägaren administratör
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Sätt `ADMIN_SETUP_CODE` i Vercel (Production och Preview) till en lång slumpmässig kod.
+2. Skapa ett konto på sajten med `oskarjonsson@irlgamers.se`.
+3. Logga in och öppna `/admin`.
+4. Ange installationskoden. Rollen sparas i databasen.
 
-## Deploy on Vercel
+Att registrera sig med ägaradressen ger **inte** admin automatiskt. En främling kan alltså inte bli administratör bara genom att hinna skapa kontot först. Utan koden stannar kontot som vanlig användare.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Koppla Neon Postgres så att `DATABASE_URL` finns.
+2. Lägg till `AUTH_SECRET` och `ADMIN_SETUP_CODE`.
+3. Valfritt: skapa en **publik** Blob-store och koppla den så att `BLOB_READ_WRITE_TOKEN` finns. Klientuppladdning kräver read-write-token.
+4. Deploya. Hobby-planen räcker.
+
+Videoadresser kan vara MP4, WebM eller HLS (`.m3u8`). HLS-värdar måste tillåta uppspelning från sajtens origin (CORS) i webbläsare som använder hls.js.
+
+## Skript
+
+```bash
+npm run dev
+npm run lint
+npm run build
+```

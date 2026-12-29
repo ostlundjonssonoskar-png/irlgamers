@@ -1,0 +1,108 @@
+import { attachDatabasePool } from "@vercel/functions";
+import { Pool, type QueryResult, type QueryResultRow } from "pg";
+
+let pool: Pool | null = null;
+let schemaReady: Promise<void> | null = null;
+
+export function hasDatabaseUrl(): boolean {
+  return Boolean(process.env.DATABASE_URL);
+}
+
+function isLocalDatabase(url: string): boolean {
+  return /localhost|127\.0\.0\.1/i.test(url);
+}
+
+function getPool(): Pool {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL saknas");
+  }
+
+  if (!pool) {
+    pool = new Pool({
+      connectionString,
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      ssl: isLocalDatabase(connectionString)
+        ? undefined
+        : { rejectUnauthorized: false },
+    });
+    attachDatabasePool(pool);
+  }
+
+  return pool;
+}
+
+async function createSchema(): Promise<void> {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(87236401)");
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS films (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        year INTEGER NOT NULL,
+        genre TEXT NOT NULL,
+        poster_url TEXT NOT NULL,
+        video_url TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions (expires_at)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS films_genre_idx ON films (genre)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS films_created_at_idx ON films (created_at DESC)",
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function ensureSchema(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = createSchema().catch((error) => {
+      schemaReady = null;
+      throw error;
+    });
+  }
+  await schemaReady;
+}
+
+export async function query<T extends QueryResultRow>(
+  text: string,
+  params: unknown[] = [],
+): Promise<QueryResult<T>> {
+  await ensureSchema();
+  return getPool().query<T>(text, params);
+}
