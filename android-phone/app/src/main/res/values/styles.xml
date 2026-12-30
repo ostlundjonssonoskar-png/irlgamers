@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.IRLGamers" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#060b18</item>
+        <item name="android:statusBarColor">#0b1328</item>
+        <item name="android:navigationBarColor">#060b18</item>
+    </style>
+</resources>
