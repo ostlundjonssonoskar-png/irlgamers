@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { query } from "@/lib/db";
-import { getLivePath, livePathsFor } from "@/lib/mediamtx";
-import { mediaPath, obsStreamKey, streamIdForUid } from "@/lib/stream-auth";
+import { readLiveRooms } from "@/lib/livekit";
+import { obsStreamKey, streamIdForUid } from "@/lib/stream-auth";
 
 export type LiveCategory = {
   id: string;
@@ -113,13 +113,10 @@ export async function getCategoryBySlug(slug: string): Promise<LiveCategory | nu
 
 async function withLiveState(rows: ChannelRow[]): Promise<LiveChannel[]> {
   const ready = await Promise.all(rows.filter((row) => !row.banned).map((row) => ensureIngestId(row)));
-  const livePaths = await livePathsFor(
-    ready.flatMap((row) => (row.ingest_id ? [mediaPath(row.ingest_id)] : [])),
-  );
-  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
+  const liveMap = await readLiveRooms(ready.map((row) => row.slug));
   return ready.map((row) => {
-    const live = row.ingest_id ? liveMap.get(mediaPath(row.ingest_id)) : undefined;
-    return mapChannel(row, Boolean(live), live?.readers ?? 0);
+    const live = liveMap.get(row.slug);
+    return mapChannel(row, Boolean(live?.live), live?.viewers ?? 0);
   });
 }
 
@@ -193,11 +190,11 @@ export async function getChannelBySlug(slug: string): Promise<LiveChannel | null
   if (!channel) {
     return null;
   }
-  const live = channel.ingestId ? await getLivePath(mediaPath(channel.ingestId)) : null;
+  const live = (await readLiveRooms([channel.slug])).get(channel.slug);
   return {
     ...channel,
-    live: Boolean(live) && !channel.banned,
-    viewers: live?.readers ?? 0,
+    live: Boolean(live?.live) && !channel.banned,
+    viewers: live?.viewers ?? 0,
   };
 }
 
@@ -214,10 +211,10 @@ export async function getChannelByUserId(userId: string): Promise<LiveChannel | 
     return null;
   }
   const row = await ensureIngestId(raw);
-  const live = row.ingest_id ? await getLivePath(mediaPath(row.ingest_id)) : null;
+  const live = (await readLiveRooms([row.slug])).get(row.slug);
   const streamKey = row.ingest_id ? obsStreamKey(row.ingest_id, row.key_version) : null;
   return {
-    ...mapChannel(row, Boolean(live), live?.readers ?? 0),
+    ...mapChannel(row, Boolean(live?.live), live?.viewers ?? 0),
     streamKey: streamKey ?? undefined,
   };
 }
@@ -288,23 +285,19 @@ export async function listAllChannels(): Promise<LiveChannel[]> {
      ORDER BY c.display_name`,
   );
   const rows = await Promise.all(result.rows.map((row) => ensureIngestId(row)));
-  const livePaths = await livePathsFor(
-    rows.flatMap((row) => (row.ingest_id ? [mediaPath(row.ingest_id)] : [])),
-  );
-  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
+  const liveMap = await readLiveRooms(rows.map((row) => row.slug));
   return rows.map((row) => {
-    const live = row.ingest_id ? liveMap.get(mediaPath(row.ingest_id)) : undefined;
-    return mapChannel(row, Boolean(live) && !row.banned, live?.readers ?? 0);
+    const live = liveMap.get(row.slug);
+    return mapChannel(row, Boolean(live?.live) && !row.banned, live?.viewers ?? 0);
   });
 }
 
 export async function setChannelBanned(channelId: string, banned: boolean): Promise<string | null> {
-  const result = await query<{ ingest_id: string | null }>(
-    "UPDATE live_channels SET banned = $2, updated_at = now() WHERE id = $1 RETURNING ingest_id",
+  const result = await query<{ slug: string }>(
+    "UPDATE live_channels SET banned = $2, updated_at = now() WHERE id = $1 RETURNING slug",
     [channelId, banned],
   );
-  const ingestId = result.rows[0]?.ingest_id;
-  return ingestId ? mediaPath(ingestId) : null;
+  return result.rows[0]?.slug ?? null;
 }
 
 export async function isFollowing(userId: string, channelId: string): Promise<boolean> {

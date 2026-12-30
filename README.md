@@ -21,7 +21,7 @@ npm run dev
 
 Tabellerna skapas automatiskt vid första anropet mot databasen. Ingen manuell migrering behövs.
 
-För lokal livesändning, starta MediaMTX med `deploy/mediamtx.local.yml` och sätt de lokala mediavariablerna i `.env.local`.
+För lokal livesändning, starta `livekit-server --dev` och sätt `LIVEKIT_URL`, `LIVEKIT_API_KEY` och `LIVEKIT_API_SECRET` i `.env.local`.
 
 ## Miljövariabler
 
@@ -35,28 +35,20 @@ För lokal livesändning, starta MediaMTX med `deploy/mediamtx.local.yml` och s�
 | `RESEND_API_KEY` | För glömt lösenord | Saknas den kraschar sidan inte. |
 | `EMAIL_FROM` | Nej | Avsändare för återställningsmejl. |
 | `SITE_URL` | Nej | Fast sajtadress för länkar i återställningsmejl. |
-| `LIVE_PUBLIC_URL` | För uppspelning | Publik HTTPS-adress till mediaservern. Standard är `https://stream.irlgamers.se`. |
-| `LIVE_WHIP_URL` | Nej | WHIP-bas för sändning från webbläsaren. Standard är `https://stream.irlgamers.se/webrtc`. WHIP-adressen blir `/webrtc/live/<kanal-id>/whip`. |
-| `LIVE_RTMP_URL` | För OBS | RTMPS-server, till exempel `rtmps://ingest.irlgamers.se:1936/live`. |
-| `MEDIAMTX_API_URL` | Nej | MediaMTX API. När den saknas avgör sajten live-status genom den publika HLS-spellistan. |
-| `MEDIAMTX_API_SECRET` | Om API:t är skyddat | Bearer-hemlighet som Nginx kräver för `/v3/`. |
-| `STREAM_AUTH_SECRET` | Ja, för streamnycklar | HMAC-hemlighet för OBS-nycklar. Kan ersättas av `AUTH_SECRET` om den är minst 32 tecken. |
+| `LIVEKIT_URL` | För livesändning | LiveKit-adress, till exempel `wss://<projekt>.livekit.cloud`. |
+| `LIVEKIT_API_KEY` | För livesändning | LiveKit API-nyckel. Stannar på servern. |
+| `LIVEKIT_API_SECRET` | För livesändning | LiveKit API-hemlighet. Stannar på servern. |
+| `STREAM_AUTH_SECRET` | Nej | Tidigare HMAC-hemlighet för OBS-nycklar. |
 
 Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Utan nåbar HLS-spellista visas att ingen sänder.
 
 ## Mediaserver
 
-Vercel kan inte ta emot livevideo. Den befintliga MediaMTX-servern körs på `ingest.irlgamers.se` och `stream.irlgamers.se`.
+Livesändning går via LiveKit. Sajten skapar kortlivade tokens på servern. Bara kanalägaren får en token som kan publicera. Tittare, även utloggade, får en token som bara kan ta emot.
 
-OBS-server: `rtmps://ingest.irlgamers.se:1936/live`
+OBS och PS5 använder WHIP mot `LIVEKIT_URL` med sökvägen `/whip/v1` och en bearer-token. Det undviker LiveKit Ingress och dess omkodning.
 
-Streamingnyckel: `<kanal-id>?token=<hmac>`
-
-Uppspelning sker direkt från webbläsaren mot `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8`, utan streamnyckel och utan att videon går via Vercel.
-
-MediaMTX svarar först med en omdirigering till `?cookieCheck=1`. Spelaren följer den omdirigeringen utan cookies. Servern behöver därför inte skicka `Access-Control-Allow-Credentials`. `Access-Control-Allow-Origin` måste tillåta sajtens origin, till exempel `https://www.irlgamers.se`. Om uppspelning senare kräver cookien måste Nginx lägga till både `Access-Control-Allow-Credentials: true` och en exakt origin, inte `*`.
-
-MediaMTX ska anropa `POST https://www.irlgamers.se/api/streams/auth` vid publicering.
+Registrera webhook-adressen `https://www.irlgamers.se/api/livekit/webhook` i LiveKit så att live-status uppdateras när en sändare kopplar ner. Sajten frågar också LiveKit när sidor visas, så status stämmer även innan webhooken är registrerad.
 
 ## Appar
 

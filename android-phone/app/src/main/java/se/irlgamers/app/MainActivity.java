@@ -2,8 +2,9 @@ package se.irlgamers.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Intent;
+import android.Manifest;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,6 +13,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -22,6 +24,7 @@ import android.widget.LinearLayout;
 
 public class MainActivity extends Activity {
     private static final String SITE = "https://www.irlgamers.se";
+    private static final int MEDIA_PERMISSION_REQUEST = 52;
 
     private WebView webView;
     private FrameLayout root;
@@ -33,6 +36,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().flush();
 
@@ -86,6 +90,11 @@ public class MainActivity extends Activity {
             public void onHideCustomView() {
                 hideCustomView();
             }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                request.grant(request.getResources());
+            }
         });
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
@@ -132,7 +141,28 @@ public class MainActivity extends Activity {
 
     private void openGoLive() {
         CookieManager.getInstance().flush();
-        startActivity(new Intent(this, GoLiveActivity.class));
+        boolean cameraOk = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (!cameraOk || !micOk) {
+            requestPermissions(
+                new String[] { Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO },
+                MEDIA_PERMISSION_REQUEST);
+            return;
+        }
+        webView.loadUrl(SITE + "/studio");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != MEDIA_PERMISSION_REQUEST) {
+            return;
+        }
+        boolean granted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            webView.loadUrl(SITE + "/studio");
+        }
     }
 
     private void hideCustomView() {
