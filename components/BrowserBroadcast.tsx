@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type BrowserBroadcastProps = {
@@ -8,7 +9,54 @@ type BrowserBroadcastProps = {
   slug: string;
 };
 
+function mediaErrorMessage(error: unknown): string {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Kamera eller mikrofon nekades. Tillåt åtkomst i webbläsaren och försök igen.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "Ingen kamera eller mikrofon hittades.";
+  }
+  if (name === "NotReadableError") {
+    return "Kameran eller mikrofonen används redan av ett annat program.";
+  }
+  return "Kunde inte starta kamera eller mikrofon.";
+}
+
+function preferH264(peer: RTCPeerConnection) {
+  const capabilities = RTCRtpSender.getCapabilities?.("video");
+  if (!capabilities) {
+    return;
+  }
+  const h264 = capabilities.codecs.filter((codec) => /h264/i.test(codec.mimeType));
+  if (h264.length === 0) {
+    return;
+  }
+  const rest = capabilities.codecs.filter((codec) => !/h264/i.test(codec.mimeType));
+  for (const transceiver of peer.getTransceivers()) {
+    if (transceiver.sender.track?.kind !== "video") {
+      continue;
+    }
+    try {
+      transceiver.setCodecPreferences([...h264, ...rest]);
+    } catch {
+      // Browsers without codec preferences keep their default order.
+    }
+  }
+}
+
+function whipErrorMessage(status: number): string {
+  if (status === 401 || status === 403) {
+    return "Streamnyckeln godkändes inte. Uppdatera sidan och försök igen.";
+  }
+  if (status === 404) {
+    return "Mediaservern saknar webbsändning. Kontrollera att WebRTC är öppet på stream.irlgamers.se.";
+  }
+  return "Sändningen kunde inte startas. Kontrollera mediaservern.";
+}
+
 export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
@@ -42,18 +90,22 @@ export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
   async function startPreview() {
     setError("");
     stopTracks();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: cameraId ? { deviceId: { exact: cameraId } } : true,
-      audio: micId ? { deviceId: { exact: micId } } : true,
-    });
-    streamRef.current = stream;
-    stream.getAudioTracks().forEach((track) => {
-      track.enabled = !muted;
-    });
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: cameraId ? { deviceId: { exact: cameraId } } : true,
+        audio: micId ? { deviceId: { exact: micId } } : true,
+      });
+      streamRef.current = stream;
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = !muted;
+      });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      await refreshDevices();
+    } catch (previewError) {
+      setError(mediaErrorMessage(previewError));
     }
-    await refreshDevices();
   }
 
   function toggleMute() {
@@ -82,30 +134,41 @@ export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
     const peer = new RTCPeerConnection();
     peerRef.current = peer;
     stream.getTracks().forEach((track) => peer.addTrack(track, stream));
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
+    preferH264(peer);
 
-    const response = await fetch(whipUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/sdp",
-      },
-      body: offer.sdp ?? "",
-    });
-    if (!response.ok) {
-      setError("Sändningen kunde inte startas. Kontrollera mediaservern.");
+    try {
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+
+      const response = await fetch(whipUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/sdp",
+        },
+        body: offer.sdp ?? "",
+      });
+      if (!response.ok) {
+        setError(whipErrorMessage(response.status));
+        peer.close();
+        peerRef.current = null;
+        return;
+      }
+      const answer = await response.text();
+      await peer.setRemoteDescription({ type: "answer", sdp: answer });
+      setLive(true);
+      router.refresh();
+    } catch {
+      setError("Mediaservern kunde inte nås. Kontrollera nätverket och försök igen.");
       peer.close();
-      return;
+      peerRef.current = null;
     }
-    const answer = await response.text();
-    await peer.setRemoteDescription({ type: "answer", sdp: answer });
-    setLive(true);
   }
 
   function stopLive() {
     peerRef.current?.close();
     peerRef.current = null;
     setLive(false);
+    router.refresh();
   }
 
   return (
