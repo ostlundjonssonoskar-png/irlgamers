@@ -1,5 +1,5 @@
 import { attachDatabasePool } from "@vercel/functions";
-import { Pool, type QueryResult, type QueryResultRow } from "pg";
+import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from "pg";
 
 let pool: Pool | null = null;
 let schemaReady: Promise<void> | null = null;
@@ -219,6 +219,67 @@ async function createSchema(): Promise<void> {
       "CREATE INDEX IF NOT EXISTS live_chat_channel_idx ON live_chat_messages (channel_id, id)",
     );
     await client.query(
+      "ALTER TABLE live_chat_messages ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'chat'",
+    );
+    await client.query(
+      "ALTER TABLE live_chat_messages ADD COLUMN IF NOT EXISTS buyers_amount INTEGER",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS buyers_wallets (
+        user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+        received INTEGER NOT NULL DEFAULT 0 CHECK (received >= 0),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS buyers_purchases (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        package_id TEXT NOT NULL,
+        buyers_amount INTEGER NOT NULL CHECK (buyers_amount > 0),
+        amount_ore INTEGER NOT NULL CHECK (amount_ore > 0),
+        stripe_session_id TEXT UNIQUE,
+        stripe_payment_intent_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        credited_amount INTEGER NOT NULL DEFAULT 0,
+        clawed_back INTEGER NOT NULL DEFAULT 0,
+        held_amount INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS buyers_purchases_payment_intent_idx ON buyers_purchases (stripe_payment_intent_id)",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS buyers_ledger (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        delta INTEGER NOT NULL,
+        balance_after INTEGER NOT NULL,
+        received_after INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        counterpart_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+        channel_id BIGINT REFERENCES live_channels(id) ON DELETE SET NULL,
+        purchase_id BIGINT REFERENCES buyers_purchases(id) ON DELETE SET NULL,
+        chat_message_id BIGINT REFERENCES live_chat_messages(id) ON DELETE SET NULL,
+        stripe_event_id TEXT,
+        note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS buyers_ledger_user_idx ON buyers_ledger (user_id, id)",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS buyers_stripe_events (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
       "CREATE INDEX IF NOT EXISTS live_channels_category_idx ON live_channels (category_id)",
     );
     await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS ingest_id TEXT");
@@ -334,4 +395,22 @@ export async function query<T extends QueryResultRow>(
 ): Promise<QueryResult<T>> {
   await ensureSchema();
   return getPool().query<T>(text, params);
+}
+
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  await ensureSchema();
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

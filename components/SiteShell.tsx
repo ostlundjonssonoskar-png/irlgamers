@@ -7,6 +7,7 @@ import { MobileSidebar } from "@/components/MobileSidebar";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { getSessionUser } from "@/lib/auth";
 import { SidebarChannels } from "@/components/SidebarChannels";
+import { getBuyersWallet } from "@/lib/buyers";
 import { ensureChannelForUser, listFollowedChannels, listLiveChannels } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 
@@ -14,6 +15,8 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
   const ownChannel =
     user && hasDatabaseUrl() ? await ensureChannelForUser(user.id).catch(() => null) : null;
+  const wallet =
+    user && hasDatabaseUrl() ? await getBuyersWallet(user.id).catch(() => null) : null;
   const live = hasDatabaseUrl() ? await listLiveChannels().catch(() => []) : [];
   const following =
     user && hasDatabaseUrl() ? await listFollowedChannels(user.id).catch(() => []) : [];
@@ -100,6 +103,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
+              <Link href="/buyers" className="rounded-lg px-2 py-1.5 text-xs font-semibold text-[#8eb6ff] hover:bg-blue-500/10 sm:px-3 sm:text-sm">
+                {wallet?.balance ?? 0} Buyers
+              </Link>
               <Link href="/min-kanal" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-blue-500/10 sm:inline">
                 Min kanal
               </Link>

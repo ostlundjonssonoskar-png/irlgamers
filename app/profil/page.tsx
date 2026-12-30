@@ -4,6 +4,7 @@ import { changePasswordAction } from "@/app/actions/auth";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getSessionUser } from "@/lib/auth";
+import { getBuyersWallet } from "@/lib/buyers";
 import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 import {
@@ -24,6 +25,7 @@ export default async function ProfilePage() {
     hasDatabaseUrl() ? await getSubscriptionForUser(user.id) : null;
   const active = isActiveSubscription(subscription);
   const channel = hasDatabaseUrl() ? await ensureChannelForUser(user.id) : null;
+  const wallet = hasDatabaseUrl() ? await getBuyersWallet(user.id) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-10 sm:px-8">
@@ -37,6 +39,14 @@ export default async function ProfilePage() {
         {user.isAdmin ? (
           <p className="text-sm text-[var(--lime)]">Administratör</p>
         ) : null}
+      </section>
+      <section className="panel space-y-3 p-6">
+        <p className="text-sm text-[var(--muted)]">Buyers</p>
+        <p className="text-lg text-[var(--paper)]">{wallet?.balance ?? 0} Buyers</p>
+        <p className="text-sm text-[var(--muted)]">Mottagna Buyers: {wallet?.received ?? 0}</p>
+        <Link href="/buyers" className="btn-secondary mt-2">
+          Köp Buyers
+        </Link>
       </section>
       <section className="panel space-y-3 p-6">
         <p className="text-sm text-[var(--muted)]">Kanal</p>
