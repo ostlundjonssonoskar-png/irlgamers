@@ -234,6 +234,34 @@ async function createSchema(): Promise<void> {
     await client.query(
       "ALTER TABLE live_categories ADD COLUMN IF NOT EXISTS cover_url TEXT",
     );
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT");
+    await client.query(
+      "CREATE UNIQUE INDEX IF NOT EXISTS users_username_idx ON users (username) WHERE username IS NOT NULL",
+    );
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS avatar_url TEXT");
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS banner_url TEXT");
+    await client.query(
+      "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS about TEXT NOT NULL DEFAULT ''",
+    );
+    await client.query(`
+      UPDATE users u
+      SET username = c.slug
+      FROM live_channels c
+      WHERE c.user_id = u.id AND u.username IS NULL
+    `);
+    await client.query(`
+      UPDATE users
+      SET username = 'user' || id::text
+      WHERE username IS NULL
+    `);
+    await client.query(`
+      INSERT INTO live_channels (user_id, slug, display_name, stream_key)
+      SELECT u.id, u.username, u.username, md5(random()::text || clock_timestamp()::text || u.id::text)
+      FROM users u
+      LEFT JOIN live_channels c ON c.user_id = u.id
+      WHERE c.id IS NULL AND u.username IS NOT NULL
+      ON CONFLICT DO NOTHING
+    `);
     await client.query(
       "CREATE UNIQUE INDEX IF NOT EXISTS live_channels_ingest_id_idx ON live_channels (ingest_id) WHERE ingest_id IS NOT NULL",
     );
@@ -261,6 +289,34 @@ async function createSchema(): Promise<void> {
   }
 }
 
+async function backfillUserChannels(): Promise<void> {
+  const client = await getPool().connect();
+  try {
+    await client.query(`
+      UPDATE users u
+      SET username = c.slug
+      FROM live_channels c
+      WHERE c.user_id = u.id AND (u.username IS NULL OR u.username = '')
+    `);
+    await client.query(`
+      UPDATE users
+      SET username = 'user' || id::text
+      WHERE username IS NULL OR username = ''
+    `);
+    await client.query(`
+      INSERT INTO live_channels (user_id, slug, display_name, stream_key)
+      SELECT u.id, u.username, COALESCE(u.username, 'user' || u.id::text),
+             md5(random()::text || clock_timestamp()::text || u.id::text)
+      FROM users u
+      LEFT JOIN live_channels c ON c.user_id = u.id
+      WHERE c.id IS NULL AND u.username IS NOT NULL
+      ON CONFLICT DO NOTHING
+    `);
+  } finally {
+    client.release();
+  }
+}
+
 export async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = createSchema().catch((error) => {
@@ -269,6 +325,7 @@ export async function ensureSchema(): Promise<void> {
     });
   }
   await schemaReady;
+  await backfillUserChannels();
 }
 
 export async function query<T extends QueryResultRow>(

@@ -4,15 +4,25 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import {
-  createChannel,
-  getChannelByUserId,
+  ensureChannelForUser,
   rotateStreamKey,
-  slugify,
   updateChannel,
 } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
+import { parseHttpUrl } from "@/lib/urls";
 
-export async function createChannelAction(formData: FormData) {
+function cleanImageUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.startsWith("/")) {
+    return trimmed.slice(0, 500);
+  }
+  return parseHttpUrl(trimmed)?.toString() ?? null;
+}
+
+export async function createChannelAction() {
   const user = await getSessionUser();
   if (!user) {
     redirect("/logga-in?next=/studio");
@@ -20,15 +30,7 @@ export async function createChannelAction(formData: FormData) {
   if (!hasDatabaseUrl()) {
     redirect("/studio");
   }
-  const displayName = String(formData.get("displayName") ?? "").trim();
-  const slug = slugify(String(formData.get("slug") ?? displayName));
-  if (displayName.length < 2 || slug.length < 2) {
-    redirect("/studio?fel=namn");
-  }
-  const existing = await getChannelByUserId(user.id);
-  if (!existing) {
-    await createChannel({ userId: user.id, displayName, slug });
-  }
+  await ensureChannelForUser(user.id);
   revalidatePath("/studio");
   redirect("/studio");
 }
@@ -38,15 +40,38 @@ export async function updateChannelAction(formData: FormData) {
   if (!user) {
     redirect("/logga-in?next=/studio");
   }
+  const channel = await ensureChannelForUser(user.id);
   const title = String(formData.get("title") ?? "").trim().slice(0, 120);
-  const displayName = String(formData.get("displayName") ?? "").trim().slice(0, 40);
   const categoryId = String(formData.get("categoryId") ?? "");
   await updateChannel(user.id, {
     title,
-    displayName: displayName || "Kanal",
+    displayName: channel.displayName,
     categoryId: categoryId || null,
   });
   revalidatePath("/studio");
+  revalidatePath(`/kanal/${channel.slug}`);
+  redirect("/studio");
+}
+
+export async function updateChannelProfileAction(formData: FormData) {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/logga-in?next=/studio");
+  }
+  const channel = await ensureChannelForUser(user.id);
+  const displayName = String(formData.get("displayName") ?? "").trim().slice(0, 40) || channel.displayName;
+  const about = String(formData.get("about") ?? "").trim().slice(0, 600);
+  await updateChannel(user.id, {
+    title: channel.title,
+    categoryId: channel.categoryId,
+    displayName,
+    about,
+    avatarUrl: cleanImageUrl(String(formData.get("avatarUrl") ?? "")),
+    bannerUrl: cleanImageUrl(String(formData.get("bannerUrl") ?? "")),
+  });
+  revalidatePath("/studio");
+  revalidatePath(`/kanal/${channel.slug}`);
+  revalidatePath("/", "layout");
   redirect("/studio");
 }
 
@@ -57,6 +82,7 @@ export async function rotateKeyAction(formData?: FormData) {
   if (!user) {
     redirect(`/logga-in?next=${returnTo}`);
   }
+  await ensureChannelForUser(user.id);
   await rotateStreamKey(user.id);
   revalidatePath("/studio");
   revalidatePath("/ps5");

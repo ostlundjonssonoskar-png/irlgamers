@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
+import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { FollowButton } from "@/components/FollowButton";
 import { LiveChat } from "@/components/LiveChat";
 import { LivePlayer } from "@/components/LivePlayer";
+import { LiveViewerCount } from "@/components/LiveViewerCount";
 import { getSessionUser } from "@/lib/auth";
 import {
   followerCount,
   getChannelBySlug,
   isFollowing,
 } from "@/lib/channels";
-import { followerLabel, viewerLabel } from "@/lib/copy";
+import { followerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -33,24 +35,28 @@ export default async function ChannelPage({
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-4 px-0 py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6 lg:py-4">
       <section>
-        <div className="sticky top-14 z-20 overflow-hidden bg-black lg:static lg:rounded-xl">
+        <div
+          className="h-28 bg-[#0b1328] bg-cover bg-center sm:h-40 lg:rounded-t-xl"
+          style={
+            channel.bannerUrl
+              ? { backgroundImage: `url(${channel.bannerUrl})` }
+              : { backgroundImage: "radial-gradient(ellipse at top, rgba(47,123,255,0.35), transparent 60%), linear-gradient(#0b1328, #060b18)" }
+          }
+        />
+        <div className="sticky top-14 z-20 overflow-hidden bg-black lg:static">
           <LivePlayer slug={channel.slug} live={channel.live} />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 px-3 lg:px-0">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide ${channel.live ? "bg-rose-600 text-white" : "bg-[#142347] text-[#8ea2cc]"}`}>
-                {channel.live ? "LIVE" : "OFFLINE"}
-              </span>
-              {channel.live ? (
-                <span className="text-sm text-[#8ea2cc]">{viewerLabel(channel.viewers)}</span>
-              ) : null}
+          <div className="flex min-w-0 items-start gap-3">
+            <ChannelAvatar name={channel.displayName} src={channel.avatarUrl} size="lg" />
+            <div className="min-w-0">
+              <LiveViewerCount slug={channel.slug} initialLive={channel.live} initialViewers={channel.viewers} />
+              <h1 className="display mt-2 text-3xl text-white lg:text-4xl">{channel.displayName}</h1>
+              <p className="mt-1 text-[#c5d4f2]">{channel.title || "Ingen titel"}</p>
+              <p className="mt-1 text-sm text-[#8ea2cc]">
+                {channel.categoryName ?? "Ingen kategori"} · {followerLabel(followers)}
+              </p>
             </div>
-            <h1 className="display mt-2 text-3xl text-white lg:text-4xl">{channel.displayName}</h1>
-            <p className="mt-1 text-[#c5d4f2]">{channel.title || "Ingen titel"}</p>
-            <p className="mt-1 text-sm text-[#8ea2cc]">
-              {channel.categoryName ?? "Ingen kategori"} · {followerLabel(followers)}
-            </p>
           </div>
           <FollowButton
             channelId={channel.id}
@@ -58,6 +64,17 @@ export default async function ChannelPage({
             signedIn={Boolean(user)}
           />
         </div>
+        <section className="mx-3 mt-5 rounded-xl border border-[#1c2c56] bg-[#0f1a36] p-4 lg:mx-0">
+          <h2 className="text-sm font-semibold text-white">Om {channel.displayName}</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#c5d4f2]">
+            {channel.about || "Kanalen har ingen beskrivning än."}
+          </p>
+          {!channel.live ? (
+            <p className="mt-3 text-sm text-[#8ea2cc]">
+              Kanalen är offline just nu. Du kan följa den och skriva i chatten medan du väntar på nästa sändning.
+            </p>
+          ) : null}
+        </section>
       </section>
       <div className="px-3 pb-4 lg:px-0 lg:pb-0">
         <LiveChat channel={channel.slug} signedIn={Boolean(user)} isAdmin={Boolean(user?.isAdmin)} />
