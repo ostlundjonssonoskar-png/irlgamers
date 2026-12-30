@@ -14,7 +14,16 @@ export function liveWhipUrl(): string | null {
 }
 
 export function liveRtmpUrl(): string | null {
-  return trimUrl(process.env.LIVE_RTMP_URL) || trimUrl(process.env.RTMPS_URL) || DEFAULT_RTMPS_URL;
+  const raw = trimUrl(process.env.LIVE_RTMP_URL) || trimUrl(process.env.RTMPS_URL) || DEFAULT_RTMPS_URL;
+  if (!raw) {
+    return null;
+  }
+  // RootEncoder and OBS both need the MediaMTX application name in the server URL.
+  return raw.endsWith("/live") ? raw : `${raw}/live`;
+}
+
+export function rtmpPublishUrl(serverUrl: string, streamKey: string): string {
+  return `${serverUrl.replace(/\/$/, "")}/${streamKey.replace(/^\//, "")}`;
 }
 
 export function mediaMtxApiUrl(): string | null {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getChannelByUserId, listCategories, updateChannel } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
-import { liveRtmpUrl } from "@/lib/live-config";
+import { liveRtmpUrl, rtmpPublishUrl } from "@/lib/live-config";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ export async function GET() {
   return NextResponse.json({
     serverUrl,
     streamKey: channel.streamKey,
-    publishUrl: `${serverUrl}/${channel.streamKey}`,
+    publishUrl: rtmpPublishUrl(serverUrl, channel.streamKey),
     title: channel.title,
     categoryId: channel.categoryId,
     channelSlug: channel.slug,

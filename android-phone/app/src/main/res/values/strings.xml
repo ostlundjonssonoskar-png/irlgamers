@@ -6,4 +6,5 @@
     <string name="permission_title">Behörighet behövs</string>
     <string name="permission_continue">Fortsätt</string>
     <string name="permission_denied">Kamera och mikrofon krävs för att sända från appen.</string>
+    <string name="notification_reason">IRLGamers visar en avisering medan sändningen pågår, så att Android inte stoppar kameran.</string>
 </resources>

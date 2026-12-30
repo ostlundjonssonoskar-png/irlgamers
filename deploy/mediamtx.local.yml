@@ -5,6 +5,10 @@ api: yes
 apiAddress: 127.0.0.1:9997
 rtmp: yes
 rtmpAddress: :1935
+rtmpEncryption: optional
+rtmpsAddress: :1936
+rtmpServerKey: /tmp/irlgamers-rtmps.key
+rtmpServerCert: /tmp/irlgamers-rtmps.crt
 hls: yes
 hlsAddress: :8888
 hlsAllowOrigin: "*"

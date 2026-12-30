@@ -1,8 +1,10 @@
 package se.irlgamers.app;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -12,9 +14,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.SurfaceHolder;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -30,15 +38,9 @@ import com.pedro.library.view.OpenGlView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class GoLiveActivity extends Activity implements ConnectChecker {
     private static final String SITE = "https://www.irlgamers.se";
@@ -47,6 +49,7 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private OpenGlView preview;
     private RtmpCamera2 camera;
+    private WebView siteView;
     private EditText titleInput;
     private Spinner categorySpinner;
     private Button startButton;
@@ -57,6 +60,9 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
     private String publishUrl;
     private boolean wantLive;
     private boolean muted;
+    private boolean surfaceReady;
+    private boolean permissionsReady;
+    private boolean ingestRequested;
     private long liveStartedAt;
     private ConnectivityManager.NetworkCallback networkCallback;
 
@@ -76,6 +82,8 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().flush();
         buildUi();
         camera = new RtmpCamera2(preview, this);
         explainAndRequestPermissions();
@@ -90,6 +98,25 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         root.setPadding(24, 24, 24, 24);
 
         preview = new OpenGlView(this);
+        preview.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override
+            public void surfaceCreated(SurfaceHolder holder) {
+            }
+
+            @Override
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                surfaceReady = holder.getSurface() != null && holder.getSurface().isValid();
+                startPreviewIfReady();
+            }
+
+            @Override
+            public void surfaceDestroyed(SurfaceHolder holder) {
+                surfaceReady = false;
+                if (camera != null && camera.isOnPreview() && !camera.isStreaming()) {
+                    camera.stopPreview();
+                }
+            }
+        });
         root.addView(preview, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -99,7 +126,7 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         categorySpinner = new Spinner(this);
         root.addView(categorySpinner);
 
-        statusText = label("Logga in på sajten och skapa en kanal innan du går live.");
+        statusText = label("Hämtar sändningsuppgifter…");
         root.addView(statusText);
         timerText = label("00:00:00");
         timerText.setTextSize(22);
@@ -109,7 +136,11 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button switchButton = action("Byt kamera");
-        switchButton.setOnClickListener(view -> camera.switchCamera());
+        switchButton.setOnClickListener(view -> {
+            if (camera != null && camera.isOnPreview()) {
+                camera.switchCamera();
+            }
+        });
         muteButton = action("Stäng av mikrofon");
         muteButton.setOnClickListener(view -> toggleMute());
         row.addView(switchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -120,7 +151,37 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         startButton.setBackgroundColor(Color.parseColor("#2f7bff"));
         startButton.setOnClickListener(view -> toggleLive());
         root.addView(startButton);
+
+        siteView = createSiteView();
+        root.addView(siteView, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0));
         setContentView(root);
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private WebView createSiteView() {
+        WebView view = new WebView(this);
+        WebSettings settings = view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true);
+        view.addJavascriptInterface(new SiteBridge(), "IRLGamers");
+        view.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView loaded, String url) {
+                if (ingestRequested || url == null || !url.startsWith(SITE)) {
+                    return;
+                }
+                ingestRequested = true;
+                requestIngest();
+            }
+
+            @Override
+            public void onReceivedError(WebView loaded, int errorCode, String description, String failingUrl) {
+                statusText.setText("Sajten kunde inte nås. Kontrollera nätverket och försök igen.");
+            }
+        });
+        return view;
     }
 
     private EditText field(String hint) {
@@ -154,15 +215,28 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         boolean cameraOk = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         if (cameraOk && micOk) {
-            startPreview();
+            permissionsReady = true;
+            startPreviewIfReady();
             return;
         }
         new AlertDialog.Builder(this)
             .setTitle(R.string.permission_title)
-            .setMessage(getString(R.string.camera_reason) + "\n\n" + getString(R.string.mic_reason))
-            .setPositiveButton(R.string.permission_continue, (dialog, which) -> requestPermissions(
-                new String[] { Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO },
-                PERMISSION_REQUEST))
+            .setMessage(getString(R.string.camera_reason) + "\n\n" + getString(R.string.mic_reason) + "\n\n" + getString(R.string.notification_reason))
+            .setPositiveButton(R.string.permission_continue, (dialog, which) -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    requestPermissions(
+                        new String[] {
+                            Manifest.permission.CAMERA,
+                            Manifest.permission.RECORD_AUDIO,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        },
+                        PERMISSION_REQUEST);
+                } else {
+                    requestPermissions(
+                        new String[] { Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO },
+                        PERMISSION_REQUEST);
+                }
+            })
             .setCancelable(false)
             .show();
     }
@@ -173,19 +247,24 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         if (requestCode != PERMISSION_REQUEST) {
             return;
         }
-        boolean granted = grantResults.length == 2
-            && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            && grantResults[1] == PackageManager.PERMISSION_GRANTED;
+        boolean granted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         if (!granted) {
             statusText.setText(R.string.permission_denied);
             return;
         }
-        startPreview();
+        permissionsReady = true;
+        startPreviewIfReady();
     }
 
-    private void startPreview() {
-        if (!camera.isOnPreview()) {
+    private void startPreviewIfReady() {
+        if (!permissionsReady || !surfaceReady || camera == null || camera.isOnPreview()) {
+            return;
+        }
+        try {
             camera.startPreview();
+        } catch (RuntimeException error) {
+            statusText.setText("Kameran kunde inte startas.");
         }
     }
 
@@ -207,21 +286,31 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         }
         if (publishUrl == null) {
             Toast.makeText(this, "Ingen streamnyckel. Logga in och skapa en kanal.", Toast.LENGTH_LONG).show();
+            statusText.setText("Ingen streamnyckel. Logga in på sajten och skapa en kanal.");
+            loadIngest();
             return;
         }
         saveChannel();
+        if (!surfaceReady) {
+            Toast.makeText(this, "Kamerabilden är inte redo än.", Toast.LENGTH_LONG).show();
+            return;
+        }
         wantLive = true;
         startButton.setText("Stoppa sändning");
         statusText.setText("Ansluter…");
+        if (!startForegroundStream()) {
+            wantLive = false;
+            startButton.setText("Starta sändning");
+            statusText.setText("Sändningen kunde inte startas i bakgrunden.");
+            return;
+        }
         beginStream();
     }
 
     private void beginStream() {
         if (!camera.isStreaming()) {
             if (!camera.prepareAudio() || !camera.prepareVideo(1280, 720, 30, 2500 * 1024, 2, 90)) {
-                statusText.setText("Kameran eller mikrofonen kunde inte startas.");
-                wantLive = false;
-                startButton.setText("Starta sändning");
+                failLive("Kameran eller mikrofonen kunde inte startas.");
                 return;
             }
             if (muted) {
@@ -229,6 +318,38 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
             }
             camera.startStream(publishUrl);
         }
+    }
+
+    private boolean startForegroundStream() {
+        try {
+            Intent intent = new Intent(this, StreamService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            return true;
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    private void stopForegroundStream() {
+        stopService(new Intent(this, StreamService.class));
+    }
+
+    private void failLive(String message) {
+        wantLive = false;
+        liveStartedAt = 0;
+        handler.removeCallbacks(tick);
+        timerText.setText("00:00:00");
+        if (camera != null && camera.isStreaming()) {
+            camera.stopStream();
+        }
+        startButton.setText("Starta sändning");
+        statusText.setText(message);
+        stopForegroundStream();
+        startPreviewIfReady();
     }
 
     private void stopLive() {
@@ -241,22 +362,67 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         }
         startButton.setText("Starta sändning");
         statusText.setText("Sändningen är stoppad.");
-        startPreview();
+        stopForegroundStream();
+        startPreviewIfReady();
     }
 
     private void loadIngest() {
-        new Thread(() -> {
-            try {
-                JSONObject json = request("GET", SITE + "/api/studio/ingest", null);
-                runOnUiThread(() -> applyIngest(json));
-            } catch (Exception error) {
-                runOnUiThread(() -> statusText.setText(error.getMessage()));
-            }
-        }).start();
+        ingestRequested = false;
+        publishUrl = null;
+        statusText.setText("Hämtar sändningsuppgifter…");
+        siteView.setVisibility(View.INVISIBLE);
+        siteView.getLayoutParams().height = 1;
+        siteView.loadUrl(SITE + "/");
+    }
+
+    private void requestIngest() {
+        siteView.evaluateJavascript(
+            "(function(){fetch('/api/studio/ingest',{credentials:'include',headers:{Accept:'application/json'}})"
+                + ".then(function(r){return r.text().then(function(t){IRLGamers.onIngest(JSON.stringify({status:r.status,body:t}));});})"
+                + ".catch(function(){IRLGamers.onIngest(JSON.stringify({status:0,body:''}));});})();",
+            null);
+    }
+
+    private void applyIngestResponse(int status, String body) {
+        if (status == 0) {
+            statusText.setText("Sajten kunde inte nås. Kontrollera nätverket och försök igen.");
+            return;
+        }
+        String trimmed = body == null ? "" : body.trim();
+        if (trimmed.startsWith("<") || trimmed.toLowerCase(Locale.US).contains("just a moment")) {
+            showChallenge();
+            statusText.setText("Sajten kräver en extra kontroll. Slutför den och försök igen.");
+            return;
+        }
+        JSONObject json;
+        try {
+            json = trimmed.isEmpty() ? new JSONObject() : new JSONObject(trimmed);
+        } catch (Exception error) {
+            statusText.setText("Sändningsuppgifterna kunde inte läsas. Försök igen.");
+            return;
+        }
+        if (status >= 400) {
+            statusText.setText(json.optString("error", "Kunde inte hämta sändningsuppgifter."));
+            return;
+        }
+        applyIngest(json);
+    }
+
+    private void showChallenge() {
+        siteView.setVisibility(View.VISIBLE);
+        siteView.getLayoutParams().height = 480;
+        siteView.requestLayout();
+        ingestRequested = false;
     }
 
     private void applyIngest(JSONObject json) {
-        publishUrl = json.optString("publishUrl", null);
+        publishUrl = normalizePublishUrl(json);
+        if (publishUrl == null) {
+            statusText.setText("Streamingnyckeln är inte tillgänglig.");
+            return;
+        }
+        siteView.setVisibility(View.INVISIBLE);
+        siteView.getLayoutParams().height = 1;
         titleInput.setText(json.optString("title", ""));
         JSONArray categories = json.optJSONArray("categories");
         List<String> names = new ArrayList<>();
@@ -284,58 +450,39 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
         statusText.setText("Klar att sända. Nyckeln visas inte i appen.");
     }
 
+    private String normalizePublishUrl(JSONObject json) {
+        String publish = json.optString("publishUrl", "").trim();
+        String server = json.optString("serverUrl", "").trim().replaceAll("/$", "");
+        String key = json.optString("streamKey", "").trim();
+        if (publish.isEmpty() && !server.isEmpty() && !key.isEmpty()) {
+            publish = server + "/" + key;
+        }
+        if (publish.isEmpty()) {
+            return null;
+        }
+        // RootEncoder needs rtmps://host:1936/live/<id>?token=... so the app name is "live".
+        if (!publish.contains("/live/")) {
+            publish = publish.replaceFirst("(rtmps?://[^/]+)/", "$1/live/");
+        }
+        return publish;
+    }
+
     private void saveChannel() {
-        new Thread(() -> {
-            try {
-                JSONObject body = new JSONObject();
-                body.put("title", titleInput.getText().toString());
-                int index = categorySpinner.getSelectedItemPosition();
-                String categoryId = index >= 0 && index < categoryIds.size() ? categoryIds.get(index) : "";
-                body.put("categoryId", categoryId);
-                request("POST", SITE + "/api/studio/ingest", body.toString());
-            } catch (Exception ignored) {
-                // The stream can still start if the title was not saved.
-            }
-        }).start();
-    }
-
-    private JSONObject request(String method, String url, String body) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setRequestMethod(method);
-        connection.setRequestProperty("Accept", "application/json");
-        String cookie = CookieManager.getInstance().getCookie(SITE);
-        if (cookie != null) {
-            connection.setRequestProperty("Cookie", cookie);
+        try {
+            JSONObject body = new JSONObject();
+            body.put("title", titleInput.getText().toString());
+            int index = categorySpinner.getSelectedItemPosition();
+            String categoryId = index >= 0 && index < categoryIds.size() ? categoryIds.get(index) : "";
+            body.put("categoryId", categoryId);
+            String payload = JSONObject.quote(body.toString());
+            siteView.evaluateJavascript(
+                "(function(){fetch('/api/studio/ingest',{method:'POST',credentials:'include',"
+                    + "headers:{'Content-Type':'application/json',Accept:'application/json'},body:" + payload + "})"
+                    + ".catch(function(){});})();",
+                null);
+        } catch (Exception ignored) {
+            // The stream can still start if the title was not saved.
         }
-        if (body != null) {
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(body.getBytes(StandardCharsets.UTF_8));
-            }
-        }
-        int status = connection.getResponseCode();
-        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-        String text = readAll(stream);
-        JSONObject json = text.isEmpty() ? new JSONObject() : new JSONObject(text);
-        if (status >= 400) {
-            throw new Exception(json.optString("error", "Kunde inte hämta sändningsuppgifter."));
-        }
-        return json;
-    }
-
-    private String readAll(InputStream stream) throws Exception {
-        if (stream == null) {
-            return "";
-        }
-        StringBuilder builder = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                builder.append(line);
-            }
-        }
-        return builder.toString();
     }
 
     private void watchNetwork() {
@@ -352,6 +499,31 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
             }
         };
         manager.registerDefaultNetworkCallback(networkCallback);
+    }
+
+    private String swedishConnectError(String reason) {
+        String lower = reason == null ? "" : reason.toLowerCase(Locale.US);
+        if (lower.contains("auth") || lower.contains("unauthorized") || lower.contains("forbidden")
+            || lower.contains("badname") || lower.contains("rejected") || lower.contains("401")
+            || lower.contains("403")) {
+            return "Streamnyckeln godkändes inte av mediaservern.";
+        }
+        if (lower.contains("malformed")) {
+            return "Sändningsadressen är felaktig.";
+        }
+        if (lower.contains("timeout") || lower.contains("unreachable") || lower.contains("failed to connect")
+            || lower.contains("handshake") || lower.contains("no response") || lower.contains("connection")
+            || lower.contains("unable to resolve") || lower.contains("network")) {
+            return "Mediaservern kunde inte nås. Kontrollera nätverket och försök igen.";
+        }
+        return "Sändningen kunde inte starta. Mediaservern svarade inte som väntat.";
+    }
+
+    private boolean isAuthFailure(String reason) {
+        String lower = reason == null ? "" : reason.toLowerCase(Locale.US);
+        return lower.contains("auth") || lower.contains("unauthorized") || lower.contains("forbidden")
+            || lower.contains("badname") || lower.contains("rejected") || lower.contains("401")
+            || lower.contains("403");
     }
 
     @Override
@@ -372,13 +544,11 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
     @Override
     public void onConnectionFailed(String reason) {
         runOnUiThread(() -> {
-            if (wantLive && camera.getStreamClient().reTry(5000, reason, null)) {
+            if (wantLive && !isAuthFailure(reason) && camera.getStreamClient().reTry(5000, reason, null)) {
                 statusText.setText("Återansluter…");
                 return;
             }
-            statusText.setText("Sändningen kunde inte starta.");
-            wantLive = false;
-            startButton.setText("Starta sändning");
+            failLive(swedishConnectError(reason));
         });
     }
 
@@ -398,7 +568,7 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
 
     @Override
     public void onAuthError() {
-        runOnUiThread(() -> statusText.setText("Streamnyckeln godkändes inte."));
+        runOnUiThread(() -> failLive("Streamnyckeln godkändes inte av mediaservern."));
     }
 
     @Override
@@ -415,9 +585,27 @@ public class GoLiveActivity extends Activity implements ConnectChecker {
             }
             camera.stopPreview();
         }
+        if (siteView != null) {
+            siteView.destroy();
+        }
+        stopForegroundStream();
         if (networkCallback != null) {
             getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkCallback);
         }
         super.onDestroy();
+    }
+
+    private final class SiteBridge {
+        @JavascriptInterface
+        public void onIngest(String payload) {
+            runOnUiThread(() -> {
+                try {
+                    JSONObject json = new JSONObject(payload);
+                    applyIngestResponse(json.optInt("status", 0), json.optString("body", ""));
+                } catch (Exception error) {
+                    statusText.setText("Sändningsuppgifterna kunde inte läsas. Försök igen.");
+                }
+            });
+        }
     }
 }
