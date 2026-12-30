@@ -40,13 +40,11 @@ export async function POST(request: Request) {
   const identity =
     role === "publish"
       ? `publisher-${channel.id}`
-      : user
-        ? `viewer-${user.id}-${randomBytes(4).toString("hex")}`
-        : `guest-${randomBytes(6).toString("hex")}`;
+      : `viewer-${randomBytes(6).toString("hex")}`;
   const token = await createLivekitToken({
     room: channel.slug,
     identity,
-    name: user?.email ?? "Tittare",
+    name: role === "publish" ? channel.displayName : "Tittare",
     publish: role === "publish",
   });
   if (!token) {
