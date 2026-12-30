@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BrowserBroadcast } from "@/components/BrowserBroadcast";
 import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { ChannelProfileForm } from "@/components/ChannelProfileForm";
+import { CreatorProgramPanel } from "@/components/CreatorProgramPanel";
 import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
 import { getReceivedBuyers } from "@/lib/buyers";
@@ -10,12 +11,21 @@ import { ensureChannelForUser, followerCount, listCategories } from "@/lib/chann
 import { followerLabel, viewerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
 import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
+import {
+  getChannelMonetization,
+  getCreatorEarnings,
+  getEligibilityProgress,
+} from "@/lib/monetization";
 import { blobUploadsEnabled } from "@/lib/urls";
 import { updateChannelAction, updateChannelProfileAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudioPage() {
+export default async function StudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ansokan?: string }>;
+}) {
   const user = await getSessionUser();
   if (!user) {
     redirect("/logga-in?next=/studio");
@@ -31,9 +41,17 @@ export default async function StudioPage() {
   }
 
   const channel = await ensureChannelForUser(user.id);
-  const categories = await listCategories();
-  const followers = await followerCount(channel.id);
-  const receivedBuyers = await getReceivedBuyers(user.id);
+  const [categories, followers, receivedBuyers, monetization, progress, earnings, params] =
+    await Promise.all([
+      listCategories(),
+      followerCount(channel.id),
+      getReceivedBuyers(user.id),
+      getChannelMonetization(channel.id),
+      getEligibilityProgress(channel.id),
+      getCreatorEarnings(user.id),
+      searchParams,
+    ]);
+  const applyError = params.ansokan;
 
   const whipUrl = livekitWhipUrl();
   const obsToken = livekitConfigured()
@@ -87,6 +105,15 @@ export default async function StudioPage() {
       <p className="text-sm text-[#8ea2cc]">
         Mottagna Buyers visar stöd från tittare. De kan inte lösas in mot pengar.
       </p>
+
+      {monetization ? (
+        <CreatorProgramPanel
+          monetization={monetization}
+          progress={progress}
+          earnings={earnings}
+          applyError={applyError}
+        />
+      ) : null}
 
       <form action={updateChannelAction} className="panel space-y-4 p-5">
         <h2 className="text-xl font-bold text-white">Sändningsinfo</h2>

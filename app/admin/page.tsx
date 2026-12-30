@@ -3,10 +3,12 @@ import { ClaimAdminForm } from "@/components/ClaimAdminForm";
 import { getSessionUser, isOwnerEmail } from "@/lib/auth";
 import { listAllChannels, listCategories } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
+import { listPendingCreatorApplications } from "@/lib/monetization";
 import {
   addCategoryAction,
   banChannelAction,
   deleteCategoryAction,
+  reviewCreatorApplicationAction,
   stopChannelAction,
   updateCategoryCoverAction,
 } from "./actions";
@@ -52,7 +54,11 @@ export default async function AdminPage() {
     );
   }
 
-  const [channels, categories] = await Promise.all([listAllChannels(), listCategories()]);
+  const [channels, categories, applications] = await Promise.all([
+    listAllChannels(),
+    listCategories(),
+    listPendingCreatorApplications(),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
@@ -90,6 +96,54 @@ export default async function AdminPage() {
                     <input type="hidden" name="banned" value={channel.banned ? "0" : "1"} />
                     <button type="submit" className="btn-secondary min-h-10 px-3 text-sm">
                       {channel.banned ? "Återaktivera" : "Stäng av"}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="panel p-5">
+        <h2 className="display text-3xl text-[var(--paper)]">Kreatörsansökningar</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Godkänn eller avslå ansökningar. Utbetalningar är inte aktiverade.
+        </p>
+        <div className="mt-4 space-y-3">
+          {applications.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Inga väntande ansökningar.</p>
+          ) : (
+            applications.map((application) => (
+              <div
+                key={application.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-3"
+              >
+                <div>
+                  <p className="text-[var(--paper)]">
+                    {application.displayName} · /{application.slug}
+                  </p>
+                  <p className="text-sm text-[var(--muted)]">
+                    {application.followers} följare · {application.streamDays} dagar ·{" "}
+                    {application.avgViewers.toLocaleString("sv-SE", {
+                      maximumFractionDigits: 1,
+                    })}{" "}
+                    snittittare
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <form action={reviewCreatorApplicationAction}>
+                    <input type="hidden" name="applicationId" value={application.id} />
+                    <input type="hidden" name="decision" value="approved" />
+                    <button type="submit" className="btn-primary min-h-10 px-3 text-sm">
+                      Godkänn
+                    </button>
+                  </form>
+                  <form action={reviewCreatorApplicationAction}>
+                    <input type="hidden" name="applicationId" value={application.id} />
+                    <input type="hidden" name="decision" value="rejected" />
+                    <button type="submit" className="btn-secondary min-h-10 px-3 text-sm">
+                      Avslå
                     </button>
                   </form>
                 </div>

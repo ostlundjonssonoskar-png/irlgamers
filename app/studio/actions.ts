@@ -9,6 +9,7 @@ import {
   updateChannel,
 } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
+import { applyForCreatorProgram } from "@/lib/monetization";
 import { parseHttpUrl } from "@/lib/urls";
 
 function cleanImageUrl(value: string): string | null {
@@ -72,6 +73,26 @@ export async function updateChannelProfileAction(formData: FormData) {
   revalidatePath("/studio");
   revalidatePath(`/kanal/${channel.slug}`);
   revalidatePath("/", "layout");
+  redirect("/studio");
+}
+
+export async function applyForCreatorProgramAction() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/logga-in?next=/studio");
+  }
+  if (!hasDatabaseUrl()) {
+    redirect("/studio");
+  }
+  await ensureChannelForUser(user.id);
+  try {
+    await applyForCreatorProgram(user.id);
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Ansökan kunde inte skickas.";
+    redirect(`/studio?ansokan=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/studio");
   redirect("/studio");
 }
 
