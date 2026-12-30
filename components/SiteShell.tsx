@@ -21,6 +21,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <Link href="/kategorier" className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
           Kategorier
         </Link>
+        <Link href="/ps5" className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
+          Streama från PS5
+        </Link>
         {user ? (
           <Link href="/studio" className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
             Gå live
@@ -78,6 +81,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <nav className="ml-4 hidden items-center gap-1 text-sm md:flex">
           <Link href="/" className="rounded-lg px-3 py-1.5 font-medium text-white hover:bg-blue-500/10">
             Utforska
+          </Link>
+          <Link href="/ps5" className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10">
+            PS5
           </Link>
           {user ? (
             <Link href="/studio" className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10">

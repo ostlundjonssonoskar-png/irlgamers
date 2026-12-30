@@ -50,12 +50,15 @@ export async function updateChannelAction(formData: FormData) {
   redirect("/studio");
 }
 
-export async function rotateKeyAction() {
+export async function rotateKeyAction(formData?: FormData) {
   const user = await getSessionUser();
+  const next = String(formData?.get("next") ?? "/studio");
+  const returnTo = next === "/ps5" ? "/ps5" : "/studio";
   if (!user) {
-    redirect("/logga-in?next=/studio");
+    redirect(`/logga-in?next=${returnTo}`);
   }
   await rotateStreamKey(user.id);
   revalidatePath("/studio");
-  redirect("/studio");
+  revalidatePath("/ps5");
+  redirect(returnTo);
 }

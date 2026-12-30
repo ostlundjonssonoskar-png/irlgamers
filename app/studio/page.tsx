@@ -48,6 +48,12 @@ export default async function StudioPage() {
             Skapa kanal
           </button>
         </form>
+        <p className="mt-4 text-sm text-[#8ea2cc]">
+          Ska du sända från en konsol?{" "}
+          <Link href="/ps5" className="font-semibold text-white underline">
+            Streama från PS5
+          </Link>
+        </p>
       </main>
     );
   }
@@ -64,6 +70,10 @@ export default async function StudioPage() {
           {channel.live ? "Du är live." : "Du är offline."}{" "}
           <Link href={`/kanal/${channel.slug}`} className="text-[var(--lime)]">
             Öppna kanalen
+          </Link>
+          {" · "}
+          <Link href="/ps5" className="text-[var(--lime)]">
+            Streama från PS5
           </Link>
         </p>
       </div>
