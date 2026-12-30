@@ -9,7 +9,6 @@ import {
   isFollowing,
 } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
-import { hlsPlaybackUrl } from "@/lib/live-config";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +33,7 @@ export default async function ChannelPage({
     <main className="mx-auto grid w-full max-w-6xl gap-4 px-0 py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6 lg:py-4">
       <section>
         <div className="sticky top-14 z-20 bg-black lg:static">
-          <LivePlayer src={hlsPlaybackUrl(channel.ingestId)} live={channel.live} />
+          <LivePlayer slug={channel.slug} live={channel.live} />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 px-3 lg:px-0">
           <div>

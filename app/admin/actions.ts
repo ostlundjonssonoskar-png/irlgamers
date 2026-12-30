@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { setChannelBanned, slugify } from "@/lib/channels";
 import { query } from "@/lib/db";
-import { stopLivePath } from "@/lib/mediamtx";
+import { stopLiveRoom } from "@/lib/livekit";
 
 async function requireAdmin() {
   const user = await getSessionUser();
@@ -20,7 +20,7 @@ export async function banChannelAction(formData: FormData) {
   const banned = String(formData.get("banned") ?? "") === "1";
   const slug = await setChannelBanned(channelId, banned);
   if (slug && banned) {
-    await stopLivePath(slug);
+    await stopLiveRoom(slug);
   }
   revalidatePath("/admin");
   redirect("/admin");
@@ -30,7 +30,7 @@ export async function stopChannelAction(formData: FormData) {
   await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   if (slug) {
-    await stopLivePath(slug);
+    await stopLiveRoom(slug);
   }
   revalidatePath("/admin");
   redirect("/admin");

@@ -5,8 +5,8 @@ import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
 import { getChannelByUserId, listCategories } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
-import { liveRtmpUrl, whipPublishUrl } from "@/lib/live-config";
-import { createChannelAction, rotateKeyAction, updateChannelAction } from "./actions";
+import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
+import { createChannelAction, updateChannelAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -58,8 +58,15 @@ export default async function StudioPage() {
     );
   }
 
-  const rtmp = liveRtmpUrl();
-  const whip = channel.streamKey ? whipPublishUrl(channel.ingestId, channel.streamKey) : null;
+  const whipUrl = livekitWhipUrl();
+  const obsToken = livekitConfigured()
+    ? await createLivekitToken({
+        room: channel.slug,
+        identity: `publisher-${channel.id}`,
+        name: channel.displayName,
+        publish: true,
+      })
+    : null;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -103,15 +110,13 @@ export default async function StudioPage() {
         </button>
       </form>
 
-      {rtmp && channel.streamKey ? (
-        <ObsPanel serverUrl={rtmp} streamKey={channel.streamKey} rotateAction={rotateKeyAction} />
+      {whipUrl && obsToken ? (
+        <ObsPanel whipUrl={whipUrl} token={obsToken} />
       ) : (
-        <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte skapas förrän STREAM_AUTH_SECRET är satt.</p>
+        <p className="text-sm text-[#8ea2cc]">LiveKit är inte konfigurerat, så OBS kan inte anslutas än.</p>
       )}
 
-      {channel.streamKey ? (
-        <BrowserBroadcast whipUrl={whip} streamKey={channel.streamKey} slug={channel.ingestId} />
-      ) : null}
+      <BrowserBroadcast slug={channel.slug} />
       <p className="text-sm text-[#8ea2cc]">
         I Android-appen sänder du med telefonens kamera via Gå live. På iPhone och iPad använder du sändningen i webbläsaren här ovanför.
       </p>

@@ -2,11 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Room, Track } from "livekit-client";
 
 type BrowserBroadcastProps = {
-  whipUrl: string | null;
-  streamKey: string;
   slug: string;
+};
+
+type TokenResponse = {
+  url?: string;
+  token?: string;
+  error?: string;
 };
 
 function mediaErrorMessage(error: unknown): string {
@@ -23,86 +28,46 @@ function mediaErrorMessage(error: unknown): string {
   return "Kunde inte starta kamera eller mikrofon.";
 }
 
-function preferH264(peer: RTCPeerConnection) {
-  const capabilities = RTCRtpSender.getCapabilities?.("video");
-  if (!capabilities) {
-    return;
+function connectErrorMessage(error: unknown, fallback?: string): string {
+  if (fallback) {
+    return fallback;
   }
-  const h264 = capabilities.codecs.filter((codec) => /h264/i.test(codec.mimeType));
-  if (h264.length === 0) {
-    return;
+  const text = error instanceof Error ? error.message.toLowerCase() : "";
+  if (text.includes("quota") || text.includes("limit") || text.includes("429")) {
+    return "LiveKit-kvoten är slut. Försök igen senare.";
   }
-  const rest = capabilities.codecs.filter((codec) => !/h264/i.test(codec.mimeType));
-  for (const transceiver of peer.getTransceivers()) {
-    if (transceiver.sender.track?.kind !== "video") {
-      continue;
-    }
-    try {
-      transceiver.setCodecPreferences([...h264, ...rest]);
-    } catch {
-      // Browsers without codec preferences keep their default order.
-    }
-  }
+  return "Mediaservern kunde inte nås.";
 }
 
-function whipErrorMessage(status: number): string {
-  if (status === 401 || status === 403) {
-    return "Streamnyckeln godkändes inte. Uppdatera sidan och försök igen.";
-  }
-  if (status === 404) {
-    return "Mediaservern saknar webbsändning. Kontrollera att WebRTC är öppet på stream.irlgamers.se.";
-  }
-  return "Sändningen kunde inte startas. Kontrollera mediaservern.";
-}
-
-export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
+export function BrowserBroadcast({ slug }: BrowserBroadcastProps) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const peerRef = useRef<RTCPeerConnection | null>(null);
-  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
-  const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
-  const [cameraId, setCameraId] = useState("");
-  const [micId, setMicId] = useState("");
+  const roomRef = useRef<Room | null>(null);
   const [muted, setMuted] = useState(false);
   const [live, setLive] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     return () => {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-      peerRef.current?.close();
+      void roomRef.current?.disconnect();
+      roomRef.current = null;
     };
   }, []);
 
-  function stopTracks() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  }
-
-  async function refreshDevices() {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    setCameras(devices.filter((device) => device.kind === "videoinput"));
-    setMics(devices.filter((device) => device.kind === "audioinput"));
-  }
-
   async function startPreview() {
     setError("");
-    stopTracks();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: cameraId ? { deviceId: { exact: cameraId } } : true,
-        audio: micId ? { deviceId: { exact: micId } } : true,
+        video: { width: 1280, height: 720, frameRate: 24 },
+        audio: true,
       });
-      streamRef.current = stream;
       stream.getAudioTracks().forEach((track) => {
         track.enabled = !muted;
       });
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
-      await refreshDevices();
+      stream.getTracks().forEach((track) => track.stop());
     } catch (previewError) {
       setError(mediaErrorMessage(previewError));
     }
@@ -111,62 +76,60 @@ export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
   function toggleMute() {
     const next = !muted;
     setMuted(next);
-    streamRef.current?.getAudioTracks().forEach((track) => {
-      track.enabled = !next;
-    });
+    const publication = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Microphone);
+    if (next) {
+      void publication?.mute();
+    } else {
+      void publication?.unmute();
+    }
   }
 
   async function goLive() {
-    if (!whipUrl) {
-      setError("Mediaservern är inte konfigurerad.");
-      return;
-    }
     setError("");
-    if (!streamRef.current) {
-      await startPreview();
-    }
-    const stream = streamRef.current;
-    if (!stream) {
-      setError("Kunde inte starta kamera eller mikrofon.");
-      return;
-    }
-
-    const peer = new RTCPeerConnection();
-    peerRef.current = peer;
-    stream.getTracks().forEach((track) => peer.addTrack(track, stream));
-    preferH264(peer);
-
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      videoCaptureDefaults: { resolution: { width: 1280, height: 720, frameRate: 24 } },
+      publishDefaults: {
+        videoEncoding: { maxBitrate: 1_200_000, maxFramerate: 24 },
+        audioPreset: { maxBitrate: 64_000 },
+      },
+    });
+    roomRef.current = room;
     try {
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
-
-      const response = await fetch(whipUrl, {
+      const response = await fetch("/api/livekit/token", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/sdp",
-        },
-        body: offer.sdp ?? "",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, role: "publish" }),
       });
-      if (!response.ok) {
-        setError(whipErrorMessage(response.status));
-        peer.close();
-        peerRef.current = null;
+      const data = (await response.json().catch(() => null)) as TokenResponse | null;
+      if (!response.ok || !data?.url || !data.token) {
+        setError(connectErrorMessage(null, data?.error ?? "Sändningen kunde inte startas."));
         return;
       }
-      const answer = await response.text();
-      await peer.setRemoteDescription({ type: "answer", sdp: answer });
+      await room.connect(data.url, data.token);
+      await room.localParticipant.setCameraEnabled(true);
+      await room.localParticipant.setMicrophoneEnabled(!muted);
+      const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+      if (camera && videoRef.current) {
+        camera.attach(videoRef.current);
+      }
       setLive(true);
       router.refresh();
-    } catch {
-      setError("Mediaservern kunde inte nås. Kontrollera nätverket och försök igen.");
-      peer.close();
-      peerRef.current = null;
+    } catch (connectError) {
+      setError(
+        connectError instanceof DOMException
+          ? mediaErrorMessage(connectError)
+          : connectErrorMessage(connectError),
+      );
+      await room.disconnect();
+      roomRef.current = null;
     }
   }
 
   function stopLive() {
-    peerRef.current?.close();
-    peerRef.current = null;
+    void roomRef.current?.disconnect();
+    roomRef.current = null;
     setLive(false);
     router.refresh();
   }
@@ -175,41 +138,9 @@ export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
     <section className="panel p-5">
       <h2 className="display text-3xl text-[var(--paper)]">Sänd direkt från webbläsaren</h2>
       <p className="mt-2 text-sm text-[var(--muted)]">
-        Använd kamera och mikrofon på telefon eller dator. Ingen OBS behövs.
+        Använd kamera och mikrofon på telefon eller dator. Bilden skickas i 720p med måttlig bithastighet.
       </p>
       <video ref={videoRef} className="mt-4 aspect-video w-full bg-black" muted playsInline autoPlay />
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm text-[var(--soft)]">
-          Kamera
-          <select
-            className="field mt-1"
-            value={cameraId}
-            onChange={(event) => setCameraId(event.target.value)}
-          >
-            <option value="">Standardkamera</option>
-            {cameras.map((device) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label || "Kamera"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm text-[var(--soft)]">
-          Mikrofon
-          <select
-            className="field mt-1"
-            value={micId}
-            onChange={(event) => setMicId(event.target.value)}
-          >
-            <option value="">Standardmikrofon</option>
-            {mics.map((device) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label || "Mikrofon"}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
       {error ? <p className="mt-3 text-sm text-red-300">{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn-secondary min-h-11 px-4" onClick={() => void startPreview()}>

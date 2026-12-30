@@ -1,77 +1,102 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 
 type LivePlayerProps = {
-  src: string | null;
+  slug: string;
   live: boolean;
 };
 
-type OrientableScreen = ScreenOrientation & {
-  lock?: (orientation: "landscape") => Promise<void>;
+type TokenResponse = {
+  url?: string;
+  token?: string;
+  error?: string;
 };
 
-export function LivePlayer({ src, live }: LivePlayerProps) {
+function playbackError(error: unknown, fallback?: string): string {
+  const text = error instanceof Error ? error.message.toLowerCase() : "";
+  if (fallback) {
+    return fallback;
+  }
+  if (text.includes("quota") || text.includes("limit") || text.includes("429")) {
+    return "LiveKit-kvoten är slut. Försök igen senare.";
+  }
+  return "Sändningen kunde inte spelas upp.";
+}
+
+export function LivePlayer({ slug, live }: LivePlayerProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const roomRef = useRef<Room | null>(null);
   const [error, setError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src || !live) {
+    if (!video || !live) {
       return;
     }
 
-    let hls: { destroy: () => void } | null = null;
     let cancelled = false;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
+
+    function attach(track: RemoteTrack) {
+      if (!video || (track.kind !== Track.Kind.Video && track.kind !== Track.Kind.Audio)) {
+        return;
+      }
+      track.attach(video);
+    }
+
+    room.on(RoomEvent.TrackSubscribed, (track) => attach(track));
+    room.on(RoomEvent.Disconnected, () => {
+      if (!cancelled) {
+        setError("Sändningen avbröts.");
+      }
+    });
 
     async function start() {
-      if (!video || !src) {
-        return;
-      }
       setError("");
-      const Hls = (await import("hls.js")).default;
-      if (cancelled) {
-        return;
-      }
-      video.muted = true;
-      if (Hls.isSupported()) {
-        const instance = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true,
-          xhrSetup(xhr) {
-            xhr.withCredentials = false;
-          },
+      try {
+        const response = await fetch("/api/livekit/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, role: "subscribe" }),
         });
-        hls = instance;
-        instance.loadSource(src);
-        instance.attachMedia(video);
-        instance.on(Hls.Events.MANIFEST_PARSED, () => {
-          void video.play().catch(() => undefined);
+        const data = (await response.json().catch(() => null)) as TokenResponse | null;
+        if (!response.ok || !data?.url || !data.token) {
+          setError(playbackError(null, data?.error ?? "Sändningen kunde inte spelas upp."));
+          return;
+        }
+        await room.connect(data.url, data.token);
+        if (cancelled) {
+          await room.disconnect();
+          return;
+        }
+        room.remoteParticipants.forEach((participant) => {
+          participant.trackPublications.forEach((publication) => {
+            if (publication.track) {
+              attach(publication.track);
+            }
+          });
         });
-        instance.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) {
-            setError("Sändningen kunde inte spelas upp.");
-          }
-        });
-        await video.play().catch(() => undefined);
-        return;
+        await video?.play().catch(() => undefined);
+      } catch (connectError) {
+        if (!cancelled) {
+          setError(playbackError(connectError));
+        }
       }
-      if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = src;
-        await video.play().catch(() => undefined);
-        return;
-      }
-      setError("Den här enheten kan inte spela upp sändningen.");
     }
 
     void start();
     return () => {
       cancelled = true;
-      hls?.destroy();
+      room.removeAllListeners();
+      void room.disconnect();
+      roomRef.current = null;
     };
-  }, [src, live]);
+  }, [slug, live]);
 
   useEffect(() => {
     function syncFullscreen() {
@@ -83,29 +108,21 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
 
   async function toggleFullscreen() {
     const frame = frameRef.current;
-    const video = videoRef.current;
-    if (!frame || !video) {
+    if (!frame) {
       return;
     }
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
-        screen.orientation?.unlock?.();
         return;
       }
-      if (frame.requestFullscreen) {
-        await frame.requestFullscreen();
-      } else if ("webkitEnterFullscreen" in video) {
-        (video as HTMLVideoElement & { webkitEnterFullscreen: () => void }).webkitEnterFullscreen();
-      }
-      const orientation = screen.orientation as OrientableScreen | undefined;
-      await orientation?.lock?.("landscape").catch(() => undefined);
+      await frame.requestFullscreen();
     } catch {
       setError("Helskärm kunde inte startas.");
     }
   }
 
-  if (!live || !src) {
+  if (!live) {
     return (
       <div className="flex aspect-video items-center justify-center bg-black text-[var(--muted)]">
         Kanalen är offline.
@@ -121,7 +138,6 @@ export function LivePlayer({ src, live }: LivePlayerProps) {
         controls
         playsInline
         autoPlay
-        muted
       />
       <button
         type="button"
