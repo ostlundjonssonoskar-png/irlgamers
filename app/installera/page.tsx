@@ -14,7 +14,7 @@ export default function InstallPage() {
       <section className="panel mt-6 space-y-3 p-5">
         <h2 className="display text-3xl text-[var(--paper)]">Android-app</h2>
         <p className="text-sm leading-6 text-[var(--soft)]">
-          Android-appen visar IRLGamers och kan sända live från telefonens kamera utan OBS.
+          Android-appen öppnar livekanalerna, låter dig titta med chatt och sända live från telefonens kamera utan OBS.
           iPhone och iPad sänder från webbläsaren i studion.
         </p>
         <a href="/downloads/irlgamers.apk" className="btn-primary mt-2 inline-flex">

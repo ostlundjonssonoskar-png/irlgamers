@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { BrandLockup } from "@/components/BrandLockup";
 import { LogoutButton } from "@/components/LogoutButton";
+import { GoLiveLink } from "@/components/GoLiveLink";
 import { MobileSidebar } from "@/components/MobileSidebar";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { getSessionUser } from "@/lib/auth";
 import { listFollowedChannels, listLiveChannels } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
@@ -25,10 +27,16 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           Streama från PS5
         </Link>
         {user ? (
-          <Link href="/studio" className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
-            Gå live
+          <Link href="/foljer" className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
+            Följer
           </Link>
         ) : null}
+        <GoLiveLink
+          href={user ? "/studio" : "/logga-in?next=/studio"}
+          className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10"
+        >
+          Gå live
+        </GoLiveLink>
       </nav>
       {user ? (
         <section>
@@ -85,11 +93,12 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           <Link href="/ps5" className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10">
             PS5
           </Link>
-          {user ? (
-            <Link href="/studio" className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10">
-              Gå live
-            </Link>
-          ) : null}
+          <GoLiveLink
+            href={user ? "/studio" : "/logga-in?next=/studio"}
+            className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10"
+          >
+            Gå live
+          </GoLiveLink>
           {user?.isAdmin ? (
             <Link href="/admin" className="rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:bg-blue-500/10">
               Admin
@@ -120,8 +129,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r border-[#1c2c56] bg-[#0b1328] lg:block">
           {sidebar}
         </aside>
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1 pb-16 lg:pb-0">{children}</div>
       </div>
+      <MobileTabBar signedIn={Boolean(user)} />
     </div>
   );
 }

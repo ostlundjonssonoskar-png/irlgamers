@@ -31,16 +31,18 @@ export default async function ChannelPage({
   const followers = await followerCount(channel.id);
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl gap-4 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6">
+    <main className="mx-auto grid w-full max-w-6xl gap-4 px-0 py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6 lg:py-4">
       <section>
-        <LivePlayer src={hlsPlaybackUrl(channel.ingestId)} live={channel.live} />
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="sticky top-14 z-20 bg-black lg:static">
+          <LivePlayer src={hlsPlaybackUrl(channel.ingestId)} live={channel.live} />
+        </div>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3 px-3 lg:px-0">
           <div>
             <p className="text-sm text-[var(--lime)]">
               {channel.live ? "LIVE" : "OFFLINE"}
               {channel.live ? ` · ${channel.viewers} tittare` : ""}
             </p>
-            <h1 className="display mt-1 text-4xl text-[var(--paper)]">{channel.displayName}</h1>
+            <h1 className="display mt-1 text-3xl text-[var(--paper)] lg:text-4xl">{channel.displayName}</h1>
             <p className="mt-1 text-[var(--soft)]">{channel.title || "Ingen titel"}</p>
             <p className="mt-1 text-sm text-[var(--muted)]">
               {channel.categoryName ?? "Ingen kategori"} · {followers} följare
@@ -53,7 +55,9 @@ export default async function ChannelPage({
           />
         </div>
       </section>
-      <LiveChat channel={channel.slug} signedIn={Boolean(user)} isAdmin={Boolean(user?.isAdmin)} />
+      <div className="px-3 pb-4 lg:px-0 lg:pb-0">
+        <LiveChat channel={channel.slug} signedIn={Boolean(user)} isAdmin={Boolean(user?.isAdmin)} />
+      </div>
     </main>
   );
 }

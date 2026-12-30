@@ -3,11 +3,15 @@ package se.irlgamers.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,25 +21,40 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 public class MainActivity extends Activity {
-    private WebView webView;
+    private static final String SITE = "https://www.irlgamers.se";
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private WebView webView;
+    private FrameLayout root;
+    private LinearLayout tabs;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().flush();
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#060b18"));
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
 
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setUserAgentString(settings.getUserAgentString() + " IRLGamersApp/1.1");
+        webView.addJavascriptInterface(new AppBridge(), "IRLGamersApp");
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript("document.documentElement.classList.add('irl-app');", null);
+            }
+
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 view.loadData(
@@ -46,27 +65,90 @@ public class MainActivity extends Activity {
                     "UTF-8");
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                customView = view;
+                customViewCallback = callback;
+                tabs.setVisibility(View.GONE);
+                webView.setVisibility(View.GONE);
+                root.addView(view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                hideCustomView();
+            }
+        });
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-        Button goLive = new Button(this);
-        goLive.setText(R.string.go_live);
-        goLive.setAllCaps(false);
-        goLive.setTextColor(Color.WHITE);
-        goLive.setBackgroundColor(Color.parseColor("#2f7bff"));
-        goLive.setOnClickListener(view -> {
-            CookieManager.getInstance().flush();
-            startActivity(new Intent(this, GoLiveActivity.class));
-        });
+        tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setBackgroundColor(Color.parseColor("#0b1328"));
+        tabs.addView(tab(R.string.tab_live, SITE + "/"), tabParams());
+        tabs.addView(tab(R.string.tab_categories, SITE + "/kategorier"), tabParams());
+        tabs.addView(tab(R.string.tab_following, SITE + "/foljer"), tabParams());
+        Button goLive = tabButton(getString(R.string.go_live));
+        goLive.setTextColor(Color.parseColor("#2f7bff"));
+        goLive.setOnClickListener(view -> openGoLive());
+        tabs.addView(goLive, tabParams());
 
-        root.addView(webView, new LinearLayout.LayoutParams(
+        column.addView(webView, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttonParams.gravity = Gravity.CENTER;
-        root.addView(goLive, buttonParams);
+        column.addView(tabs, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(column, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        webView.loadUrl("https://www.irlgamers.se/");
+        webView.loadUrl(SITE + "/");
+    }
+
+    private Button tab(int label, String url) {
+        Button button = tabButton(getString(label));
+        button.setOnClickListener(view -> webView.loadUrl(url));
+        return button;
+    }
+
+    private Button tabButton(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+        button.setBackgroundColor(Color.parseColor("#0b1328"));
+        button.setGravity(Gravity.CENTER);
+        return button;
+    }
+
+    private LinearLayout.LayoutParams tabParams() {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    }
+
+    private void openGoLive() {
+        CookieManager.getInstance().flush();
+        startActivity(new Intent(this, GoLiveActivity.class));
+    }
+
+    private void hideCustomView() {
+        if (customView == null) {
+            return;
+        }
+        root.removeView(customView);
+        customView = null;
+        if (customViewCallback != null) {
+            customViewCallback.onCustomViewHidden();
+            customViewCallback = null;
+        }
+        webView.setVisibility(View.VISIBLE);
+        tabs.setVisibility(View.VISIBLE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override
@@ -77,10 +159,21 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (customView != null) {
+            hideCustomView();
+            return;
+        }
         if (webView.canGoBack()) {
             webView.goBack();
             return;
         }
         super.onBackPressed();
+    }
+
+    private final class AppBridge {
+        @JavascriptInterface
+        public void goLive() {
+            runOnUiThread(() -> openGoLive());
+        }
     }
 }

@@ -113,7 +113,7 @@ export default async function StudioPage() {
         <BrowserBroadcast whipUrl={whip} streamKey={channel.streamKey} slug={channel.ingestId} />
       ) : null}
       <p className="text-sm text-[#8ea2cc]">
-        På Android kan du också sända från appen. På iPhone och iPad använder du sändningen i webbläsaren här ovanför.
+        I Android-appen sänder du med telefonens kamera via Gå live. På iPhone och iPad använder du sändningen i webbläsaren här ovanför.
       </p>
     </main>
   );
