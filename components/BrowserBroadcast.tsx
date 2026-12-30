@@ -136,7 +136,7 @@ export function BrowserBroadcast({ slug }: BrowserBroadcastProps) {
 
   return (
     <section className="panel p-5">
-      <h2 className="display text-3xl text-[var(--paper)]">Sänd direkt från webbläsaren</h2>
+      <h2 className="text-xl font-bold text-white">Sänd direkt från webbläsaren</h2>
       <p className="mt-2 text-sm text-[var(--muted)]">
         Använd kamera och mikrofon på telefon eller dator. Bilden skickas i 720p med måttlig bithastighet.
       </p>

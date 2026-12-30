@@ -24,7 +24,7 @@ export function MobileSidebar({ children }: { children: React.ReactNode }) {
           <button type="button" className="absolute inset-0 bg-black/60" aria-label="Stäng meny" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 border-r border-[#1c2c56] bg-[#0b1328]">
             <div className="flex h-14 items-center justify-between border-b border-[#1c2c56] px-4">
-              <span className="font-semibold text-white">IRLGamers</span>
+              <span className="font-semibold text-white">irlgamers.se</span>
               <button type="button" className="p-2 text-slate-300" onClick={() => setOpen(false)}>
                 Stäng
               </button>

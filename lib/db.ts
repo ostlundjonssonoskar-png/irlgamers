@@ -232,6 +232,9 @@ async function createSchema(): Promise<void> {
       "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS viewer_count INTEGER NOT NULL DEFAULT 0",
     );
     await client.query(
+      "ALTER TABLE live_categories ADD COLUMN IF NOT EXISTS cover_url TEXT",
+    );
+    await client.query(
       "CREATE UNIQUE INDEX IF NOT EXISTS live_channels_ingest_id_idx ON live_channels (ingest_id) WHERE ingest_id IS NOT NULL",
     );
     await client.query(`

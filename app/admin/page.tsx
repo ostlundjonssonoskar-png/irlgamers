@@ -8,6 +8,7 @@ import {
   banChannelAction,
   deleteCategoryAction,
   stopChannelAction,
+  updateCategoryCoverAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -108,12 +109,26 @@ export default async function AdminPage() {
         </form>
         <ul className="mt-4 space-y-2">
           {categories.map((category) => (
-            <li key={category.id} className="flex items-center justify-between gap-3 text-sm text-[var(--soft)]">
-              <span>{category.name}</span>
-              <form action={deleteCategoryAction}>
+            <li key={category.id} className="space-y-2 border-b border-[var(--line)] py-3 text-sm text-[var(--soft)]">
+              <div className="flex items-center justify-between gap-3">
+                <span>{category.name}</span>
+                <form action={deleteCategoryAction}>
+                  <input type="hidden" name="categoryId" value={category.id} />
+                  <button type="submit" className="text-[var(--muted)]">
+                    Ta bort
+                  </button>
+                </form>
+              </div>
+              <form action={updateCategoryCoverAction} className="flex flex-wrap gap-2">
                 <input type="hidden" name="categoryId" value={category.id} />
-                <button type="submit" className="text-[var(--muted)]">
-                  Ta bort
+                <input
+                  name="coverUrl"
+                  defaultValue={category.coverUrl ?? ""}
+                  placeholder="Omslagsbild, till exempel /covers/fortnite.jpg"
+                  className="field min-w-[16rem] flex-1"
+                />
+                <button type="submit" className="btn-secondary min-h-10 px-3">
+                  Spara omslag
                 </button>
               </form>
             </li>

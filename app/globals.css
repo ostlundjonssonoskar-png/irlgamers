@@ -117,7 +117,117 @@ select {
 .card {
   background: #0f1a36;
   border: 1px solid #1c2c56;
-  border-radius: 10px;
+  border-radius: 12px;
+}
+
+.card {
+  padding: 12px;
+}
+
+.page-wrap {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1600px;
+  padding: 1.25rem 1rem 2rem;
+}
+
+@media (min-width: 640px) {
+  .page-wrap {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-wrap {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.channel-card {
+  display: block;
+  border: 1px solid #1c2c56;
+  border-radius: 12px;
+  background: #0f1a36;
+  padding: 10px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.channel-card:hover {
+  border-color: #2f7bff;
+}
+
+.live-badge,
+.viewer-badge {
+  position: absolute;
+  top: 8px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.live-badge {
+  left: 8px;
+  background: rgba(8, 14, 28, 0.82);
+  color: #c5d4f2;
+}
+
+.live-badge-on {
+  background: #e11d48;
+  color: #fff;
+}
+
+.viewer-badge {
+  right: 8px;
+  background: rgba(8, 14, 28, 0.82);
+  color: #fff;
+}
+
+.category-tile {
+  display: block;
+  min-width: 0;
+}
+
+.category-tile-art {
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border: 1px solid #1c2c56;
+  border-radius: 12px;
+  background: #0b1328;
+}
+
+.category-tile:hover .category-tile-art {
+  border-color: #2f7bff;
+}
+
+.category-fallback {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at top, rgba(47, 123, 255, 0.28), transparent 55%),
+    #0b1328;
+  color: #8eb6ff;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.empty-live {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid #1c2c56;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at top, rgba(47, 123, 255, 0.18), transparent 55%),
+    #0b1328;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
 }
 
 .font-mono,

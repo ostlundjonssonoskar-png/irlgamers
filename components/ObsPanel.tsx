@@ -19,7 +19,7 @@ export function ObsPanel({ whipUrl, token }: ObsPanelProps) {
 
   return (
     <section className="card space-y-5 p-5">
-      <h2 className="text-3xl font-bold text-white">Anslut OBS Studio</h2>
+      <h2 className="text-xl font-bold text-white">Anslut OBS Studio</h2>
       <p className="text-sm leading-6 text-[#c5d4f2]">
         Använd WHIP i OBS. Det skickar bilden utan extra omkodning hos LiveKit. Gratisplanen har ett tak,
         så håll bithastigheten runt 2500 kbps.

@@ -71,8 +71,8 @@ export function LiveChat({ channel, signedIn, isAdmin }: LiveChatProps) {
   }
 
   return (
-    <aside className="flex min-h-[18rem] flex-col border border-[var(--line)] bg-[var(--panel)] lg:min-h-[28rem]">
-      <h2 className="border-b border-[var(--line)] px-4 py-3 text-sm uppercase tracking-[0.16em] text-[var(--lime)]">
+    <aside className="flex min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] lg:min-h-[28rem]">
+      <h2 className="border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-white">
         Chatt
       </h2>
       <div className="flex-1 space-y-2 overflow-y-auto px-4 py-3 text-sm">
