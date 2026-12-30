@@ -35,14 +35,14 @@ För lokal livesändning, starta MediaMTX med `deploy/mediamtx.local.yml` och s�
 | `RESEND_API_KEY` | För glömt lösenord | Saknas den kraschar sidan inte. |
 | `EMAIL_FROM` | Nej | Avsändare för återställningsmejl. |
 | `SITE_URL` | Nej | Fast sajtadress för länkar i återställningsmejl. |
-| `LIVE_PUBLIC_URL` | För uppspelning | Publik HTTPS-adress till mediaservern, till exempel `https://live.irlgamers.se`. |
-| `LIVE_WHIP_URL` | Nej | WHIP-adress för sändning från webbläsaren. Standard är `LIVE_PUBLIC_URL`. |
-| `LIVE_RTMP_URL` | För OBS | RTMP-server, till exempel `rtmp://live.irlgamers.se:1935`. |
-| `MEDIAMTX_API_URL` | För live-status | MediaMTX API, i produktion samma HTTPS-värd som Nginx skyddar med bearer-hemlighet. |
-| `MEDIAMTX_API_SECRET` | I produktion | Bearer-hemlighet som Nginx kräver för `/v3/`. |
-| `MEDIA_AUTH_SECRET` | Ja, med mediaserver | Hemlighet i MediaMTX auth-URL mot `/api/mediamtx/auth`. |
+| `LIVE_PUBLIC_URL` | För uppspelning | Publik HTTPS-adress till mediaservern. Standard är `https://stream.irlgamers.se`. |
+| `LIVE_WHIP_URL` | Nej | WHIP-bas för sändning från webbläsaren. Standard är `https://stream.irlgamers.se/webrtc`. WHIP-adressen blir `/webrtc/live/<kanal-id>/whip`. |
+| `LIVE_RTMP_URL` | För OBS | RTMPS-server, till exempel `rtmps://ingest.irlgamers.se:1936/live`. |
+| `MEDIAMTX_API_URL` | Nej | MediaMTX API. När den saknas avgör sajten live-status genom den publika HLS-spellistan. |
+| `MEDIAMTX_API_SECRET` | Om API:t är skyddat | Bearer-hemlighet som Nginx kräver för `/v3/`. |
+| `STREAM_AUTH_SECRET` | Ja, för streamnycklar | HMAC-hemlighet för OBS-nycklar. Kan ersättas av `AUTH_SECRET` om den är minst 32 tecken. |
 
-Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Utan mediaserver visas att ingen sänder.
+Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Utan nåbar HLS-spellista visas att ingen sänder.
 
 ## Mediaserver
 
@@ -52,7 +52,9 @@ OBS-server: `rtmps://ingest.irlgamers.se:1936/live`
 
 Streamingnyckel: `<kanal-id>?token=<hmac>`
 
-Uppspelning: `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8` utan nyckel.
+Uppspelning sker direkt från webbläsaren mot `https://stream.irlgamers.se/live/<kanal-id>/index.m3u8`, utan streamnyckel och utan att videon går via Vercel.
+
+MediaMTX svarar först med en omdirigering till `?cookieCheck=1`. Spelaren följer den omdirigeringen utan cookies. Servern behöver därför inte skicka `Access-Control-Allow-Credentials`. `Access-Control-Allow-Origin` måste tillåta sajtens origin, till exempel `https://www.irlgamers.se`. Om uppspelning senare kräver cookien måste Nginx lägga till både `Access-Control-Allow-Credentials: true` och en exakt origin, inte `*`.
 
 MediaMTX ska anropa `POST https://www.irlgamers.se/api/streams/auth` vid publicering.
 

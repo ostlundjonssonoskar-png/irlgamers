@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import { query } from "@/lib/db";
-import { getLivePath, listLivePaths } from "@/lib/mediamtx";
+import { getLivePath, livePathsFor } from "@/lib/mediamtx";
 import { mediaPath, obsStreamKey, streamIdForUid } from "@/lib/stream-auth";
 
 export type LiveCategory = {
@@ -112,9 +112,11 @@ export async function getCategoryBySlug(slug: string): Promise<LiveCategory | nu
 }
 
 async function withLiveState(rows: ChannelRow[]): Promise<LiveChannel[]> {
-  const livePaths = await listLivePaths();
-  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
   const ready = await Promise.all(rows.filter((row) => !row.banned).map((row) => ensureIngestId(row)));
+  const livePaths = await livePathsFor(
+    ready.flatMap((row) => (row.ingest_id ? [mediaPath(row.ingest_id)] : [])),
+  );
+  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
   return ready.map((row) => {
     const live = row.ingest_id ? liveMap.get(mediaPath(row.ingest_id)) : undefined;
     return mapChannel(row, Boolean(live), live?.readers ?? 0);
@@ -285,9 +287,11 @@ export async function listAllChannels(): Promise<LiveChannel[]> {
      LEFT JOIN live_categories cat ON cat.id = c.category_id
      ORDER BY c.display_name`,
   );
-  const livePaths = await listLivePaths();
-  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
   const rows = await Promise.all(result.rows.map((row) => ensureIngestId(row)));
+  const livePaths = await livePathsFor(
+    rows.flatMap((row) => (row.ingest_id ? [mediaPath(row.ingest_id)] : [])),
+  );
+  const liveMap = new Map(livePaths.map((path) => [path.name, path]));
   return rows.map((row) => {
     const live = row.ingest_id ? liveMap.get(mediaPath(row.ingest_id)) : undefined;
     return mapChannel(row, Boolean(live) && !row.banned, live?.readers ?? 0);
