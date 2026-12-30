@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { setChannelBanned, slugify } from "@/lib/channels";
 import { query } from "@/lib/db";
 import { stopLiveRoom } from "@/lib/livekit";
+import { reviewCreatorApplication } from "@/lib/monetization";
 
 async function requireAdmin() {
   const user = await getSessionUser();
@@ -64,6 +65,29 @@ export async function updateCategoryCoverAction(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/kategorier");
   revalidatePath("/");
+  redirect("/admin");
+}
+
+export async function reviewCreatorApplicationAction(formData: FormData) {
+  const user = await getSessionUser();
+  if (!user?.isAdmin) {
+    redirect("/admin");
+  }
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (applicationId && (decision === "approved" || decision === "rejected")) {
+    try {
+      await reviewCreatorApplication({
+        applicationId,
+        adminUserId: user.id,
+        decision,
+      });
+    } catch {
+      redirect("/admin?ansokan=fel");
+    }
+  }
+  revalidatePath("/admin");
+  revalidatePath("/studio");
   redirect("/admin");
 }
 

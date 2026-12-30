@@ -326,6 +326,167 @@ async function createSchema(): Promise<void> {
     await client.query(
       "CREATE UNIQUE INDEX IF NOT EXISTS live_channels_ingest_id_idx ON live_channels (ingest_id) WHERE ingest_id IS NOT NULL",
     );
+    await client.query(
+      "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS monetization_status TEXT NOT NULL DEFAULT 'none'",
+    );
+    await client.query(
+      "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS monetization_applied_at TIMESTAMPTZ",
+    );
+    await client.query(
+      "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS monetization_approved_at TIMESTAMPTZ",
+    );
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'live_channels_monetization_status_check'
+        ) THEN
+          ALTER TABLE live_channels
+            ADD CONSTRAINT live_channels_monetization_status_check
+            CHECK (monetization_status IN ('none', 'applied', 'approved', 'rejected'));
+        END IF;
+      END $$;
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS stream_sessions (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        ended_at TIMESTAMPTZ,
+        peak_viewers INTEGER NOT NULL DEFAULT 0,
+        avg_viewers DOUBLE PRECISION NOT NULL DEFAULT 0,
+        sample_count INTEGER NOT NULL DEFAULT 0,
+        viewer_sum INTEGER NOT NULL DEFAULT 0,
+        last_sampled_at TIMESTAMPTZ
+      )
+    `);
+    await client.query(
+      "CREATE UNIQUE INDEX IF NOT EXISTS stream_sessions_open_channel_idx ON stream_sessions (channel_id) WHERE ended_at IS NULL",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS stream_sessions_channel_started_idx ON stream_sessions (channel_id, started_at DESC)",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS stream_viewer_presence (
+        session_id BIGINT NOT NULL REFERENCES stream_sessions(id) ON DELETE CASCADE,
+        identity TEXT NOT NULL,
+        first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (session_id, identity)
+      )
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS stream_viewer_samples (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        session_id BIGINT NOT NULL REFERENCES stream_sessions(id) ON DELETE CASCADE,
+        sampled_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        viewers INTEGER NOT NULL CHECK (viewers >= 0)
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS stream_viewer_samples_session_idx ON stream_viewer_samples (session_id, sampled_at)",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS creator_applications (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'pending',
+        followers INTEGER NOT NULL,
+        stream_days INTEGER NOT NULL,
+        avg_viewers DOUBLE PRECISION NOT NULL,
+        reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+        reviewed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE UNIQUE INDEX IF NOT EXISTS creator_applications_pending_channel_idx ON creator_applications (channel_id) WHERE status = 'pending'",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS creator_applications_status_idx ON creator_applications (status, created_at)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS creator_applications_user_idx ON creator_applications (user_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS creator_applications_reviewed_by_idx ON creator_applications (reviewed_by)",
+    );
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'creator_applications_status_check'
+        ) THEN
+          ALTER TABLE creator_applications
+            ADD CONSTRAINT creator_applications_status_check
+            CHECK (status IN ('pending', 'approved', 'rejected'));
+        END IF;
+      END $$;
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS channel_subscriptions (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        creator_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        stripe_subscription_id TEXT UNIQUE,
+        stripe_customer_id TEXT,
+        status TEXT NOT NULL,
+        current_period_end TIMESTAMPTZ,
+        cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (user_id, channel_id)
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS channel_subscriptions_channel_idx ON channel_subscriptions (channel_id, status)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS channel_subscriptions_creator_idx ON channel_subscriptions (creator_user_id)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS channel_subscriptions_customer_idx ON channel_subscriptions (stripe_customer_id)",
+    );
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS creator_earnings_ledger (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        creator_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        channel_id BIGINT NOT NULL REFERENCES live_channels(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        amount_ore INTEGER NOT NULL CHECK (amount_ore >= 0),
+        stripe_invoice_id TEXT UNIQUE,
+        stripe_event_id TEXT,
+        note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS creator_earnings_ledger_creator_idx ON creator_earnings_ledger (creator_user_id, created_at DESC)",
+    );
+    await client.query(
+      "CREATE INDEX IF NOT EXISTS creator_earnings_ledger_channel_idx ON creator_earnings_ledger (channel_id)",
+    );
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conname = 'creator_earnings_ledger_kind_check'
+        ) THEN
+          ALTER TABLE creator_earnings_ledger
+            ADD CONSTRAINT creator_earnings_ledger_kind_check
+            CHECK (kind IN ('subscription', 'ad'));
+        END IF;
+      END $$;
+    `);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS channel_stripe_events (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
     await client.query(`
       INSERT INTO live_categories (slug, name, sort_order)
       VALUES
@@ -350,9 +511,20 @@ async function createSchema(): Promise<void> {
   }
 }
 
+function isDeadlock(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === "40P01",
+  );
+}
+
 async function backfillUserChannels(): Promise<void> {
   const client = await getPool().connect();
   try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(87236401)");
     await client.query(`
       UPDATE users u
       SET username = c.slug
@@ -373,20 +545,41 @@ async function backfillUserChannels(): Promise<void> {
       WHERE c.id IS NULL AND u.username IS NOT NULL
       ON CONFLICT DO NOTHING
     `);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
   } finally {
     client.release();
   }
 }
 
+async function withDeadlockRetry(fn: () => Promise<void>): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      await fn();
+      return;
+    } catch (error) {
+      lastError = error;
+      if (!isDeadlock(error) || attempt === 3) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 export async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
-    schemaReady = createSchema().catch((error) => {
+    schemaReady = withDeadlockRetry(createSchema).catch((error) => {
       schemaReady = null;
       throw error;
     });
   }
   await schemaReady;
-  await backfillUserChannels();
+  await withDeadlockRetry(backfillUserChannels);
 }
 
 export async function query<T extends QueryResultRow>(

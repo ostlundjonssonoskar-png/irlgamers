@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { ChannelAdSlot } from "@/components/ChannelAdSlot";
 import { ChannelAvatar } from "@/components/ChannelAvatar";
+import { ChannelSubscribeButton } from "@/components/ChannelSubscribeButton";
 import { FollowButton } from "@/components/FollowButton";
 import { LiveChat } from "@/components/LiveChat";
 import { LivePlayer } from "@/components/LivePlayer";
@@ -7,12 +9,21 @@ import { LiveViewerCount } from "@/components/LiveViewerCount";
 import { getSessionUser } from "@/lib/auth";
 import { getBuyersWallet, getReceivedBuyers } from "@/lib/buyers";
 import {
+  getChannelSubscription,
+  isActiveChannelSubscription,
+} from "@/lib/channel-subscriptions";
+import {
   followerCount,
   getChannelBySlug,
   isFollowing,
 } from "@/lib/channels";
 import { followerLabel } from "@/lib/copy";
+import {
+  channelSubPriceLabel,
+  paidChannelSubscriptionsEnabled,
+} from "@/lib/creator-program";
 import { hasDatabaseUrl } from "@/lib/db";
+import { getChannelMonetization } from "@/lib/monetization";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +46,12 @@ export default async function ChannelPage({
   const received = await getReceivedBuyers(channel.userId);
   const wallet = user ? await getBuyersWallet(user.id) : null;
   const ownChannel = Boolean(user && user.id === channel.userId);
+  const monetization = await getChannelMonetization(channel.id);
+  const approved = monetization?.status === "approved";
+  const paidSubsOpen = paidChannelSubscriptionsEnabled();
+  const channelSub =
+    user && approved ? await getChannelSubscription(user.id, channel.id) : null;
+  const alreadySubscribed = isActiveChannelSubscription(channelSub);
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-4 px-0 py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6 lg:py-4">
@@ -62,12 +79,23 @@ export default async function ChannelPage({
               </p>
             </div>
           </div>
-          <FollowButton
-            channelId={channel.id}
-            initialFollowing={following}
-            signedIn={Boolean(user)}
-          />
+          <div className="flex flex-wrap items-start gap-2">
+            {approved && paidSubsOpen && !ownChannel ? (
+              <ChannelSubscribeButton
+                slug={channel.slug}
+                priceLabel={channelSubPriceLabel()}
+                signedIn={Boolean(user)}
+                alreadySubscribed={alreadySubscribed}
+              />
+            ) : null}
+            <FollowButton
+              channelId={channel.id}
+              initialFollowing={following}
+              signedIn={Boolean(user)}
+            />
+          </div>
         </div>
+        <ChannelAdSlot approved={approved} />
         <section className="mx-3 mt-5 rounded-xl border border-[#1c2c56] bg-[#0f1a36] p-4 lg:mx-0">
           <h2 className="text-sm font-semibold text-white">Om {channel.displayName}</h2>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#c5d4f2]">

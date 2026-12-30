@@ -1,9 +1,14 @@
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import { query } from "@/lib/db";
+import { syncStreamSession } from "@/lib/stream-sessions";
 
 export type LiveRoomState = {
   live: boolean;
   viewers: number;
+};
+
+type InspectedRoom = LiveRoomState & {
+  viewerIdentities: string[];
 };
 
 function trim(value: string | undefined): string | null {
@@ -52,6 +57,25 @@ function isPublisher(participant: {
   return (participant.tracks ?? []).some((track) => track.source !== undefined);
 }
 
+function inspectParticipants(
+  participants: Array<{
+    identity?: string;
+    permission?: { canPublish?: boolean };
+    tracks?: Array<{ source?: TrackSource | number }>;
+  }>,
+): InspectedRoom {
+  const publishers = participants.filter((participant) => isPublisher(participant));
+  const viewerIdentities = participants
+    .filter((participant) => !isPublisher(participant))
+    .map((participant) => participant.identity?.trim() ?? "")
+    .filter(Boolean);
+  return {
+    live: publishers.length > 0,
+    viewers: viewerIdentities.length,
+    viewerIdentities,
+  };
+}
+
 export async function createLivekitToken(input: {
   room: string;
   identity: string;
@@ -90,12 +114,25 @@ export async function readLiveRooms(slugs: string[]): Promise<Map<string, LiveRo
     await Promise.all(
       rooms.map(async (room) => {
         const participants = await client.listParticipants(room.name);
-        const publishers = participants.filter((participant) => isPublisher(participant));
-        const viewers = participants.filter((participant) => !isPublisher(participant)).length;
-        states.set(room.name, { live: publishers.length > 0, viewers });
+        const inspected = inspectParticipants(participants);
+        states.set(room.name, { live: inspected.live, viewers: inspected.viewers });
+        await syncStreamSession({
+          slug: room.name,
+          live: inspected.live,
+          viewerIdentities: inspected.viewerIdentities,
+        }).catch(() => undefined);
       }),
     );
     await persistLiveRooms(slugs, states);
+    await Promise.all(
+      slugs
+        .filter((slug) => !states.has(slug))
+        .map((slug) =>
+          syncStreamSession({ slug, live: false, viewerIdentities: [] }).catch(
+            () => undefined,
+          ),
+        ),
+    );
   } catch {
     const cached = await query<{ slug: string; is_live: boolean; viewer_count: number }>(
       "SELECT slug, is_live, viewer_count FROM live_channels WHERE slug = ANY($1::text[])",
@@ -118,11 +155,21 @@ async function persistLiveRooms(slugs: string[], states: Map<string, LiveRoomSta
   }
 }
 
-export async function setRoomLiveState(slug: string, live: boolean, viewers: number): Promise<void> {
+export async function setRoomLiveState(
+  slug: string,
+  live: boolean,
+  viewers: number,
+  viewerIdentities: string[] = [],
+): Promise<void> {
   await query(
     "UPDATE live_channels SET is_live = $2, viewer_count = $3 WHERE slug = $1",
     [slug, live, Math.max(0, viewers)],
   );
+  await syncStreamSession({
+    slug,
+    live,
+    viewerIdentities,
+  }).catch(() => undefined);
 }
 
 export async function refreshRoomLiveState(slug: string): Promise<void> {
@@ -132,9 +179,13 @@ export async function refreshRoomLiveState(slug: string): Promise<void> {
   }
   try {
     const participants = await client.listParticipants(slug);
-    const publishers = participants.filter((participant) => isPublisher(participant));
-    const viewers = participants.filter((participant) => !isPublisher(participant)).length;
-    await setRoomLiveState(slug, publishers.length > 0, viewers);
+    const inspected = inspectParticipants(participants);
+    await setRoomLiveState(
+      slug,
+      inspected.live,
+      inspected.viewers,
+      inspected.viewerIdentities,
+    );
   } catch {
     await setRoomLiveState(slug, false, 0);
   }

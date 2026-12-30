@@ -6,6 +6,13 @@ import {
   handleBuyersDisputeCreated,
   handleBuyersRefund,
 } from "@/lib/buyers";
+import {
+  creditChannelSubscriptionInvoice,
+  getChannelSubscriptionByStripeId,
+  isChannelCheckoutSession,
+  isChannelStripeSubscription,
+  syncChannelStripeSubscription,
+} from "@/lib/channel-subscriptions";
 import { getStripe, hasStripeSecret, hasStripeWebhookSecret } from "@/lib/stripe";
 import {
   getSubscriptionByCustomerId,
@@ -73,6 +80,19 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (event.type !== "checkout.session.completed") {
           break;
         }
+        if (isChannelCheckoutSession(session)) {
+          const userId =
+            session.client_reference_id ?? session.metadata?.userId ?? null;
+          const subscriptionId =
+            typeof session.subscription === "string"
+              ? session.subscription
+              : session.subscription?.id;
+          if (subscriptionId) {
+            const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+            await syncChannelStripeSubscription(subscription, userId);
+          }
+          break;
+        }
         const userId =
           session.client_reference_id ?? session.metadata?.userId ?? null;
         const subscriptionId =
@@ -101,12 +121,43 @@ export async function POST(request: Request): Promise<NextResponse> {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
+        const existingChannelSub = await getChannelSubscriptionByStripeId(
+          subscription.id,
+        );
+        if (isChannelStripeSubscription(subscription) || existingChannelSub) {
+          await syncChannelStripeSubscription(subscription);
+          break;
+        }
         await syncStripeSubscription(subscription);
+        break;
+      }
+      case "invoice.paid":
+      case "invoice.payment_succeeded": {
+        const invoice = event.data.object as Stripe.Invoice;
+        const subscription = await subscriptionFromInvoice(invoice);
+        if (subscription) {
+          const channelSub =
+            (await syncChannelStripeSubscription(subscription)) ??
+            (await getChannelSubscriptionByStripeId(subscription.id));
+          if (channelSub && invoice.id) {
+            await creditChannelSubscriptionInvoice({
+              eventId: event.id,
+              eventType: event.type,
+              invoiceId: invoice.id,
+              subscriptionId: subscription.id,
+              amountPaidOre: invoice.amount_paid ?? 0,
+            });
+          }
+        }
         break;
       }
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
         const subscription = await subscriptionFromInvoice(invoice);
+        if (subscription && isChannelStripeSubscription(subscription)) {
+          await syncChannelStripeSubscription(subscription);
+          break;
+        }
         if (subscription) {
           await syncStripeSubscription(subscription);
         } else {
