@@ -7,6 +7,7 @@ export type LiveCategory = {
   id: string;
   slug: string;
   name: string;
+  coverUrl: string | null;
 };
 
 export type LiveChannel = {
@@ -97,18 +98,26 @@ export function newStreamKey(): string {
 }
 
 export async function listCategories(): Promise<LiveCategory[]> {
-  const result = await query<{ id: string; slug: string; name: string }>(
-    "SELECT id::text, slug, name FROM live_categories ORDER BY sort_order, name",
+  const result = await query<{ id: string; slug: string; name: string; cover_url: string | null }>(
+    "SELECT id::text, slug, name, cover_url FROM live_categories ORDER BY sort_order, name",
   );
-  return result.rows;
+  return result.rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    coverUrl: row.cover_url,
+  }));
 }
 
 export async function getCategoryBySlug(slug: string): Promise<LiveCategory | null> {
-  const result = await query<{ id: string; slug: string; name: string }>(
-    "SELECT id::text, slug, name FROM live_categories WHERE slug = $1",
+  const result = await query<{ id: string; slug: string; name: string; cover_url: string | null }>(
+    "SELECT id::text, slug, name, cover_url FROM live_categories WHERE slug = $1",
     [slug],
   );
-  return result.rows[0] ?? null;
+  const row = result.rows[0];
+  return row
+    ? { id: row.id, slug: row.slug, name: row.name, coverUrl: row.cover_url }
+    : null;
 }
 
 async function withLiveState(rows: ChannelRow[]): Promise<LiveChannel[]> {

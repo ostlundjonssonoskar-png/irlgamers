@@ -31,7 +31,7 @@ export default async function StudioPage() {
   if (!channel) {
     return (
       <main className="mx-auto w-full max-w-lg px-4 py-12">
-        <h1 className="display text-5xl text-[var(--paper)]">Skapa kanal</h1>
+        <h1 className="display text-4xl text-white">Skapa kanal</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
           Välj ett kanalnamn. Du får sedan en privat streamnyckel för OBS.
         </p>
@@ -72,8 +72,11 @@ export default async function StudioPage() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
       <div>
         <p className="eyebrow">Studio</p>
-        <h1 className="display mt-2 text-5xl text-[var(--paper)]">{channel.displayName}</h1>
+        <h1 className="display mt-2 text-4xl text-white sm:text-5xl">{channel.displayName}</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
+          <span className={`mr-2 inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${channel.live ? "bg-rose-600 text-white" : "bg-[#142347] text-[#8ea2cc]"}`}>
+            {channel.live ? "LIVE" : "OFFLINE"}
+          </span>
           {channel.live ? "Du är live." : "Du är offline."}{" "}
           <Link href={`/kanal/${channel.slug}`} className="text-[var(--lime)]">
             Öppna kanalen

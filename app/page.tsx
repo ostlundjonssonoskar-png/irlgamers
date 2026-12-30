@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { CategoryTile } from "@/components/CategoryTile";
 import { ChannelCard } from "@/components/ChannelCard";
+import { EmptyLiveState } from "@/components/EmptyLiveState";
 import { GoLiveLink } from "@/components/GoLiveLink";
 import { getSessionUser } from "@/lib/auth";
 import { listCategories, listFollowedChannels, listLiveChannels, searchChannels } from "@/lib/channels";
+import { liveChannelSummary } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -23,22 +26,16 @@ export default async function HomePage({
   const results = q && hasDatabaseUrl() ? await searchChannels(q).catch(() => []) : [];
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-8 px-4 py-5 sm:px-6 lg:px-8">
+    <main className="page-wrap space-y-8">
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#8ea2cc]">IRLGamers</p>
+          <p className="eyebrow">irlgamers.se</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">Live just nu</h1>
-          <p className="mt-2 text-sm text-slate-300">
-            {live.length === 0
-              ? "Ingen sänder just nu."
-              : live.length === 1
-                ? "1 kanal sänder live."
-                : `${live.length} kanaler sänder live.`}
-          </p>
+          <p className="mt-2 text-sm text-slate-300">{liveChannelSummary(live.length)}</p>
         </div>
         <GoLiveLink
           href={user ? "/studio" : "/logga-in?next=/studio"}
-          className="rounded-lg bg-[#2f7bff] px-4 py-2.5 text-sm font-semibold text-white"
+          className="btn-primary"
         >
           Gå live
         </GoLiveLink>
@@ -76,7 +73,7 @@ export default async function HomePage({
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-bold text-white">Följer som är live</h2>
-            <Link href="/foljer" className="text-sm text-[#8ea2cc]">
+            <Link href="/foljer" className="text-sm text-[#8ea2cc] hover:text-white">
               Visa alla
             </Link>
           </div>
@@ -90,9 +87,7 @@ export default async function HomePage({
 
       <section>
         {live.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed border-blue-400/20 px-5 py-10 text-center text-sm text-slate-400">
-            När någon går live dyker kanalen upp här automatiskt.
-          </p>
+          <EmptyLiveState signedIn={Boolean(user)} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {live.map((channel) => (
@@ -105,19 +100,13 @@ export default async function HomePage({
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-white">Kategorier</h2>
-          <Link href="/kategorier" className="text-sm text-[#8ea2cc]">
+          <Link href="/kategorier" className="text-sm text-[#8ea2cc] hover:text-white">
             Visa alla
           </Link>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6">
           {categories.map((category) => (
-            <Link
-              key={category.id}
-              href={`/kategori/${category.slug}`}
-              className="shrink-0 rounded-full border border-[#2a3f75] bg-[#142347] px-4 py-2 text-sm text-white"
-            >
-              {category.name}
-            </Link>
+            <CategoryTile key={category.id} category={category} />
           ))}
         </div>
       </section>

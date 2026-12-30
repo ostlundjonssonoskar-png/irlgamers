@@ -18,8 +18,9 @@ export default async function FollowingPage() {
   }
   const channels = await listFollowedChannels(user.id);
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8">
-      <h1 className="display text-5xl text-[var(--paper)]">Följer</h1>
+    <main className="page-wrap">
+      <p className="eyebrow">Ditt bibliotek</p>
+      <h1 className="display mt-2 text-4xl text-white">Följer</h1>
       {channels.length === 0 ? (
         <p className="mt-4 text-[var(--muted)]">Du följer inga kanaler ännu.</p>
       ) : (

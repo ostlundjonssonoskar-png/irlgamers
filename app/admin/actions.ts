@@ -51,6 +51,22 @@ export async function addCategoryAction(formData: FormData) {
   redirect("/admin");
 }
 
+export async function updateCategoryCoverAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("categoryId") ?? "");
+  const coverUrl = String(formData.get("coverUrl") ?? "").trim();
+  if (id) {
+    await query("UPDATE live_categories SET cover_url = $2 WHERE id = $1", [
+      id,
+      coverUrl || null,
+    ]);
+  }
+  revalidatePath("/admin");
+  revalidatePath("/kategorier");
+  revalidatePath("/");
+  redirect("/admin");
+}
+
 export async function deleteCategoryAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("categoryId") ?? "");

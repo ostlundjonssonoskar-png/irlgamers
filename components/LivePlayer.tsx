@@ -124,7 +124,7 @@ export function LivePlayer({ slug, live }: LivePlayerProps) {
 
   if (!live) {
     return (
-      <div className="flex aspect-video items-center justify-center bg-black text-[var(--muted)]">
+      <div className="flex aspect-video items-center justify-center bg-[#050914] text-[var(--muted)]">
         Kanalen är offline.
       </div>
     );

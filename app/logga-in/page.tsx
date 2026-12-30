@@ -22,11 +22,11 @@ export default async function LoginPage({
     <main className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.3),transparent_60%),#060b18] px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center">
-          <img src="/irlgamers-logo.png" alt="IRLGamers" className="h-12 w-12 rounded-lg object-cover" />
+          <img src="/irlgamers-logo.png" alt="irlgamers.se" className="h-12 w-12 rounded-lg" />
         </div>
         <div className="rounded-2xl border border-blue-400/20 bg-[#0b1328]/90 p-6 shadow-2xl sm:p-8">
           <h1 className="text-2xl font-bold text-white">Logga in</h1>
-          <p className="mt-1 text-sm text-slate-400">Välkommen tillbaka till IRLGamers.</p>
+          <p className="mt-1 text-sm text-slate-400">Välkommen tillbaka till irlgamers.se.</p>
           <div className="mt-6">
             <AuthForm action={loginAction} submitLabel="Logga in" nextPath={nextPath} />
           </div>

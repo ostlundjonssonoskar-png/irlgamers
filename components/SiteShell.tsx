@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLockup } from "@/components/BrandLockup";
+import { SiteFooter } from "@/components/SiteFooter";
 import { LogoutButton } from "@/components/LogoutButton";
 import { GoLiveLink } from "@/components/GoLiveLink";
 import { MobileSidebar } from "@/components/MobileSidebar";
@@ -83,7 +84,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060b18] text-[#e7eeff]">
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-[#1c2c56] bg-[#0b1328] px-3.5">
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-[#1c2c56] bg-[#0b1328] px-3 sm:gap-3 sm:px-3.5">
         <MobileSidebar>{sidebar}</MobileSidebar>
         <BrandLockup />
         <nav className="ml-4 hidden items-center gap-1 text-sm md:flex">
@@ -129,7 +130,10 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r border-[#1c2c56] bg-[#0b1328] lg:block">
           {sidebar}
         </aside>
-        <div className="min-w-0 flex-1 pb-16 lg:pb-0">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
+          <div className="flex-1">{children}</div>
+          <SiteFooter />
+        </div>
       </div>
       <MobileTabBar signedIn={Boolean(user)} />
     </div>
