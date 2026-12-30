@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">IRLGamers</string>
+    <string name="go_live">Gå live</string>
+    <string name="camera_reason">IRLGamers behöver kameran för att visa en förhandsvisning och sända live från telefonen.</string>
+    <string name="mic_reason">IRLGamers behöver mikrofonen så att tittarna hör dig. Du kan stänga av ljudet utan att sändningen stoppas.</string>
+    <string name="permission_title">Behörighet behövs</string>
+    <string name="permission_continue">Fortsätt</string>
+    <string name="permission_denied">Kamera och mikrofon krävs för att sända från appen.</string>
+</resources>

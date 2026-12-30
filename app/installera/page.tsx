@@ -12,7 +12,24 @@ export default function InstallPage() {
         <InstallAppButton />
       </div>
       <section className="panel mt-6 space-y-3 p-5">
-        <h2 className="display text-3xl text-[var(--paper)]">Android</h2>
+        <h2 className="display text-3xl text-[var(--paper)]">Android-app</h2>
+        <p className="text-sm leading-6 text-[var(--soft)]">
+          Android-appen visar IRLGamers och kan sända live från telefonens kamera utan OBS.
+          iPhone och iPad sänder från webbläsaren i studion.
+        </p>
+        <a href="/downloads/irlgamers.apk" className="btn-primary mt-2 inline-flex">
+          Ladda ner Android-appen
+        </a>
+        <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--soft)]">
+          <li>Ladda ner APK-filen på Android-telefonen.</li>
+          <li>Öppna filen och tillåt installation från den webbläsare eller filapp du använder.</li>
+          <li>Installera IRLGamers och öppna appen.</li>
+          <li>Logga in och skapa en kanal om du inte redan har en.</li>
+          <li>Tryck på Gå live, godkänn kamera och mikrofon, och starta sändningen.</li>
+        </ol>
+      </section>
+      <section className="panel mt-6 space-y-3 p-5">
+        <h2 className="display text-3xl text-[var(--paper)]">Android i webbläsaren</h2>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--soft)]">
           <li>Öppna irlgamers.se i Chrome.</li>
           <li>Tryck på Installera appen om knappen visas.</li>
