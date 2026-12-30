@@ -8,7 +8,7 @@ type BrowserBroadcastProps = {
   slug: string;
 };
 
-export function BrowserBroadcast({ whipUrl, streamKey, slug }: BrowserBroadcastProps) {
+export function BrowserBroadcast({ whipUrl }: BrowserBroadcastProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
@@ -89,7 +89,6 @@ export function BrowserBroadcast({ whipUrl, streamKey, slug }: BrowserBroadcastP
       method: "POST",
       headers: {
         "Content-Type": "application/sdp",
-        Authorization: `Basic ${btoa(`${slug}:${streamKey}`)}`,
       },
       body: offer.sdp ?? "",
     });

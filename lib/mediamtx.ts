@@ -1,3 +1,4 @@
+import { hlsPlaylistIsLive } from "@/lib/hls-upstream";
 import { mediaMtxApiUrl } from "@/lib/live-config";
 
 export type LivePath = {
@@ -48,8 +49,30 @@ export async function listLivePaths(): Promise<LivePath[]> {
 }
 
 export async function getLivePath(slug: string): Promise<LivePath | null> {
-  const paths = await listLivePaths();
-  return paths.find((path) => path.name === slug) ?? null;
+  if (mediaMtxApiUrl()) {
+    const paths = await listLivePaths();
+    return paths.find((path) => path.name === slug) ?? null;
+  }
+  const ingestId = slug.startsWith("live/") ? slug.slice(5) : slug;
+  if (!(await hlsPlaylistIsLive(ingestId))) {
+    return null;
+  }
+  return { name: slug.startsWith("live/") ? slug : `live/${slug}`, ready: true, readers: 0 };
+}
+
+export async function livePathsFor(names: string[]): Promise<LivePath[]> {
+  if (mediaMtxApiUrl()) {
+    const live = await listLivePaths();
+    const wanted = new Set(names);
+    return live.filter((path) => wanted.has(path.name));
+  }
+  const found = await Promise.all(
+    names.map(async (name) => {
+      const path = await getLivePath(name);
+      return path;
+    }),
+  );
+  return found.filter((path): path is LivePath => path !== null);
 }
 
 async function kickListed(
