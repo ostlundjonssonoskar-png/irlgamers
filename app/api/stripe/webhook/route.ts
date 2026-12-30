@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
+import {
+  creditBuyersCheckout,
+  handleBuyersDisputeClosed,
+  handleBuyersDisputeCreated,
+  handleBuyersRefund,
+} from "@/lib/buyers";
 import { getStripe, hasStripeSecret, hasStripeWebhookSecret } from "@/lib/stripe";
 import {
   getSubscriptionByCustomerId,
@@ -57,8 +63,16 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "payment" && session.metadata?.kind === "buyers") {
+          await creditBuyersCheckout(event.id, event.type, session);
+          break;
+        }
+        if (event.type !== "checkout.session.completed") {
+          break;
+        }
         const userId =
           session.client_reference_id ?? session.metadata?.userId ?? null;
         const subscriptionId =
@@ -69,6 +83,18 @@ export async function POST(request: Request): Promise<NextResponse> {
           const subscription = await stripe.subscriptions.retrieve(subscriptionId);
           await syncStripeSubscription(subscription, userId);
         }
+        break;
+      }
+      case "charge.refunded": {
+        await handleBuyersRefund(event.id, event.data.object as Stripe.Charge);
+        break;
+      }
+      case "charge.dispute.created": {
+        await handleBuyersDisputeCreated(event.id, event.data.object as Stripe.Dispute);
+        break;
+      }
+      case "charge.dispute.closed": {
+        await handleBuyersDisputeClosed(event.id, event.data.object as Stripe.Dispute);
         break;
       }
       case "customer.subscription.created":

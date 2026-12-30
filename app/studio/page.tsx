@@ -5,6 +5,7 @@ import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { ChannelProfileForm } from "@/components/ChannelProfileForm";
 import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
+import { getReceivedBuyers } from "@/lib/buyers";
 import { ensureChannelForUser, followerCount, listCategories } from "@/lib/channels";
 import { followerLabel, viewerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
@@ -32,6 +33,7 @@ export default async function StudioPage() {
   const channel = await ensureChannelForUser(user.id);
   const categories = await listCategories();
   const followers = await followerCount(channel.id);
+  const receivedBuyers = await getReceivedBuyers(user.id);
 
   const whipUrl = livekitWhipUrl();
   const obsToken = livekitConfigured()
@@ -64,7 +66,7 @@ export default async function StudioPage() {
         </Link>
       </div>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="panel p-4">
           <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Status</p>
           <p className="mt-2 text-2xl font-bold text-white">{channel.live ? "Live" : "Offline"}</p>
@@ -77,7 +79,14 @@ export default async function StudioPage() {
           <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Följare</p>
           <p className="mt-2 text-2xl font-bold text-white">{followers}</p>
         </div>
+        <div className="panel p-4">
+          <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Mottagna Buyers</p>
+          <p className="mt-2 text-2xl font-bold text-white">{receivedBuyers}</p>
+        </div>
       </section>
+      <p className="text-sm text-[#8ea2cc]">
+        Mottagna Buyers visar stöd från tittare. De kan inte lösas in mot pengar.
+      </p>
 
       <form action={updateChannelAction} className="panel space-y-4 p-5">
         <h2 className="text-xl font-bold text-white">Sändningsinfo</h2>

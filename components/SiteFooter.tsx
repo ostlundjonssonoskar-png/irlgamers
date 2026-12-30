@@ -17,6 +17,7 @@ export function SiteFooter() {
           <Link href="/installera" className="hover:text-white">Installera appen</Link>
           <Link href="/tv" className="hover:text-white">Android TV</Link>
           <Link href="/studio" className="hover:text-white">Gå live</Link>
+          <Link href="/buyers" className="hover:text-white">Buyers</Link>
         </nav>
       </div>
     </footer>

@@ -5,6 +5,7 @@ import { LiveChat } from "@/components/LiveChat";
 import { LivePlayer } from "@/components/LivePlayer";
 import { LiveViewerCount } from "@/components/LiveViewerCount";
 import { getSessionUser } from "@/lib/auth";
+import { getBuyersWallet, getReceivedBuyers } from "@/lib/buyers";
 import {
   followerCount,
   getChannelBySlug,
@@ -31,6 +32,9 @@ export default async function ChannelPage({
   const user = await getSessionUser();
   const following = user ? await isFollowing(user.id, channel.id) : false;
   const followers = await followerCount(channel.id);
+  const received = await getReceivedBuyers(channel.userId);
+  const wallet = user ? await getBuyersWallet(user.id) : null;
+  const ownChannel = Boolean(user && user.id === channel.userId);
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-4 px-0 py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-6 lg:py-4">
@@ -54,7 +58,7 @@ export default async function ChannelPage({
               <h1 className="display mt-2 text-3xl text-white lg:text-4xl">{channel.displayName}</h1>
               <p className="mt-1 text-[#c5d4f2]">{channel.title || "Ingen titel"}</p>
               <p className="mt-1 text-sm text-[#8ea2cc]">
-                {channel.categoryName ?? "Ingen kategori"} · {followerLabel(followers)}
+                {channel.categoryName ?? "Ingen kategori"} · {followerLabel(followers)} · {received} mottagna Buyers
               </p>
             </div>
           </div>
@@ -77,7 +81,13 @@ export default async function ChannelPage({
         </section>
       </section>
       <div className="px-3 pb-4 lg:px-0 lg:pb-0">
-        <LiveChat channel={channel.slug} signedIn={Boolean(user)} isAdmin={Boolean(user?.isAdmin)} />
+        <LiveChat
+          channel={channel.slug}
+          signedIn={Boolean(user)}
+          isAdmin={Boolean(user?.isAdmin)}
+          canSendBuyers={Boolean(user) && !ownChannel}
+          initialBalance={wallet?.balance ?? 0}
+        />
       </div>
     </main>
   );

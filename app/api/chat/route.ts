@@ -22,8 +22,10 @@ export async function GET(request: Request) {
     body: string;
     created_at: Date;
     name: string | null;
+    kind: string;
+    buyers_amount: number | null;
   }>(
-    `SELECT m.id::text, m.body, m.created_at,
+    `SELECT m.id::text, m.body, m.created_at, m.kind, m.buyers_amount,
             COALESCE(c.display_name, u.username, 'Tittare') AS name
      FROM live_chat_messages m
      JOIN users u ON u.id = m.user_id
@@ -39,6 +41,8 @@ export async function GET(request: Request) {
       id: row.id,
       body: row.body,
       name: row.name || "Tittare",
+      kind: row.kind,
+      buyersAmount: row.buyers_amount,
       createdAt: row.created_at,
     })),
   });
