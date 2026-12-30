@@ -4,6 +4,7 @@ import { changePasswordAction } from "@/app/actions/auth";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getSessionUser } from "@/lib/auth";
+import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 import {
   getSubscriptionForUser,
@@ -22,6 +23,7 @@ export default async function ProfilePage() {
   const subscription =
     hasDatabaseUrl() ? await getSubscriptionForUser(user.id) : null;
   const active = isActiveSubscription(subscription);
+  const channel = hasDatabaseUrl() ? await ensureChannelForUser(user.id) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-10 sm:px-8">
@@ -39,11 +41,18 @@ export default async function ProfilePage() {
       <section className="panel space-y-3 p-6">
         <p className="text-sm text-[var(--muted)]">Kanal</p>
         <p className="text-[var(--soft)]">
-          Livesändningar är gratis att titta på. Skapa en kanal för att sända själv.
+          {channel
+            ? `Din publika kanal är ${channel.displayName}. E-postadressen visas aldrig på kanalen.`
+            : "Livesändningar är gratis att titta på."}
         </p>
-        <Link href="/studio" className="btn-primary mt-2">
-          Öppna studion
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/min-kanal" className="btn-primary mt-2">
+            Min kanal
+          </Link>
+          <Link href="/studio" className="btn-secondary mt-2">
+            Öppna dashboard
+          </Link>
+        </div>
       </section>
       {subscription ? (
         <section className="panel space-y-3 p-6">

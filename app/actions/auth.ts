@@ -17,7 +17,9 @@ import {
   setupCodeMatches,
   updateUserPassword,
 } from "@/lib/auth";
+import { ensureChannelForUser, usernameTaken } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
+import { isValidUsername, normalizeUsername } from "@/lib/usernames";
 import {
   getEmailFrom,
   hasResendApiKey,
@@ -63,9 +65,16 @@ export async function signupAction(
   }
 
   const email = normalizeEmail(String(formData.get("email") ?? ""));
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
+  if (!isValidUsername(username)) {
+    return { error: "Välj ett användarnamn med 3–25 tecken: bokstäver, siffror, bindestreck eller understreck." };
+  }
+  if (await usernameTaken(username)) {
+    return { error: "Användarnamnet är upptaget." };
+  }
   if (!isValidEmail(email)) {
     return { error: "Ange en giltig e-postadress." };
   }
@@ -82,6 +91,7 @@ export async function signupAction(
   }
 
   const user = await createUser(email, await hashPassword(password));
+  await ensureChannelForUser(user.id, username);
   await createSession(user.id);
   revalidatePath("/", "layout");
   redirect("/");
@@ -109,6 +119,7 @@ export async function loginAction(
     return { error: "Fel e-post eller lösenord." };
   }
 
+  await ensureChannelForUser(user.id);
   await createSession(user.id);
   revalidatePath("/", "layout");
   redirect(nextPath.startsWith("/") ? nextPath : "/");

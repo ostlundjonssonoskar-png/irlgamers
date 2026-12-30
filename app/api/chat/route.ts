@@ -21,11 +21,13 @@ export async function GET(request: Request) {
     id: string;
     body: string;
     created_at: Date;
-    email: string;
+    name: string | null;
   }>(
-    `SELECT m.id::text, m.body, m.created_at, u.email
+    `SELECT m.id::text, m.body, m.created_at,
+            COALESCE(c.display_name, u.username, 'Tittare') AS name
      FROM live_chat_messages m
      JOIN users u ON u.id = m.user_id
+     LEFT JOIN live_channels c ON c.user_id = u.id
      WHERE m.channel_id = $1 AND m.deleted = FALSE AND m.id > $2
      ORDER BY m.id
      LIMIT 100`,
@@ -36,7 +38,7 @@ export async function GET(request: Request) {
     messages: result.rows.map((row) => ({
       id: row.id,
       body: row.body,
-      name: row.email.split("@")[0],
+      name: row.name || "Tittare",
       createdAt: row.created_at,
     })),
   });

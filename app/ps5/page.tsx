@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
-import { getChannelByUserId } from "@/lib/channels";
+import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
 
@@ -52,7 +52,7 @@ const trouble = [
 
 export default async function Ps5Page() {
   const user = await getSessionUser();
-  const channel = user && hasDatabaseUrl() ? await getChannelByUserId(user.id) : null;
+  const channel = user && hasDatabaseUrl() ? await ensureChannelForUser(user.id) : null;
   const whipUrl = livekitWhipUrl();
   const obsToken =
     channel && livekitConfigured()

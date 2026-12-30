@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getChannelByUserId, listCategories, updateChannel } from "@/lib/channels";
+import { ensureChannelForUser, listCategories, updateChannel } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 import { liveRtmpUrl, rtmpPublishUrl } from "@/lib/live-config";
 
@@ -15,10 +15,7 @@ export async function GET() {
     return NextResponse.json({ error: "Databasen är inte ansluten." }, { status: 503 });
   }
 
-  const channel = await getChannelByUserId(user.id);
-  if (!channel) {
-    return NextResponse.json({ error: "Skapa en kanal innan du går live." }, { status: 404 });
-  }
+  const channel = await ensureChannelForUser(user.id);
   if (channel.banned) {
     return NextResponse.json({ error: "Kanalen är avstängd." }, { status: 403 });
   }
@@ -49,7 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Databasen är inte ansluten." }, { status: 503 });
   }
 
-  const channel = await getChannelByUserId(user.id);
+  const channel = await ensureChannelForUser(user.id);
   if (!channel || channel.banned) {
     return NextResponse.json({ error: "Kanalen är inte tillgänglig." }, { status: 404 });
   }

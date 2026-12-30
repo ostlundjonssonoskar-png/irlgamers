@@ -4,7 +4,7 @@ import { blobUploadsEnabled } from "@/lib/urls";
 
 export async function GET(): Promise<NextResponse> {
   const user = await getSessionUser();
-  if (!user?.isAdmin) {
+  if (!user) {
     return NextResponse.json({ error: "Ingen behörighet." }, { status: 403 });
   }
 

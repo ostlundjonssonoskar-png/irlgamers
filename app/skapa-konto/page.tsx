@@ -28,6 +28,7 @@ export default async function SignupPage() {
               action={signupAction}
               submitLabel="Skapa konto"
               includeConfirm
+              includeUsername
             />
           </div>
           <p className="mt-5 text-center text-sm text-slate-400">

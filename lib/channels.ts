@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { query } from "@/lib/db";
 import { readLiveRooms } from "@/lib/livekit";
 import { obsStreamKey, streamIdForUid } from "@/lib/stream-auth";
+import { fallbackUsername, isValidUsername, normalizeUsername } from "@/lib/usernames";
 
 export type LiveCategory = {
   id: string;
@@ -25,6 +26,9 @@ export type LiveChannel = {
   streamKey?: string;
   live: boolean;
   viewers: number;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  about: string;
 };
 
 type ChannelRow = {
@@ -40,12 +44,16 @@ type ChannelRow = {
   stream_key: string;
   ingest_id: string | null;
   key_version: number;
+  avatar_url: string | null;
+  banner_url: string | null;
+  about: string;
 };
 
 const CHANNEL_SELECT = `
   c.id::text, c.user_id::text, c.slug, c.display_name, c.title,
   c.category_id::text, cat.name AS category_name, cat.slug AS category_slug,
-  c.banned, c.stream_key, c.ingest_id, c.key_version
+  c.banned, c.stream_key, c.ingest_id, c.key_version,
+  c.avatar_url, c.banner_url, c.about
 `;
 
 function mapChannel(row: ChannelRow, live = false, viewers = 0): LiveChannel {
@@ -63,6 +71,9 @@ function mapChannel(row: ChannelRow, live = false, viewers = 0): LiveChannel {
     keyVersion: row.key_version ?? 0,
     live,
     viewers,
+    avatarUrl: row.avatar_url,
+    bannerUrl: row.banner_url,
+    about: row.about ?? "",
   };
 }
 
@@ -242,6 +253,44 @@ export async function getChannelByStream(
   return result.rows[0] ?? null;
 }
 
+export async function usernameTaken(username: string, exceptUserId?: string): Promise<boolean> {
+  const result = await query<{ id: string }>(
+    `SELECT id::text FROM users WHERE username = $1 AND ($2::text IS NULL OR id::text <> $2)
+     UNION
+     SELECT user_id::text FROM live_channels WHERE slug = $1 AND ($2::text IS NULL OR user_id::text <> $2)
+     LIMIT 1`,
+    [username, exceptUserId ?? null],
+  );
+  return result.rows.length > 0;
+}
+
+export async function ensureChannelForUser(
+  userId: string,
+  preferredUsername?: string,
+): Promise<LiveChannel> {
+  const existing = await getChannelByUserId(userId);
+  if (existing) {
+    await query(
+      "UPDATE users SET username = $2 WHERE id = $1 AND (username IS NULL OR username = '')",
+      [userId, existing.slug],
+    );
+    return existing;
+  }
+
+  let username = normalizeUsername(preferredUsername ?? "");
+  if (!isValidUsername(username) || (await usernameTaken(username, userId))) {
+    username = fallbackUsername(userId);
+    let suffix = 0;
+    while (await usernameTaken(username, userId)) {
+      suffix += 1;
+      username = `${fallbackUsername(userId)}${suffix}`;
+    }
+  }
+
+  await query("UPDATE users SET username = $2 WHERE id = $1", [userId, username]);
+  return createChannel({ userId, displayName: username, slug: username });
+}
+
 export async function createChannel(input: {
   userId: string;
   displayName: string;
@@ -252,7 +301,7 @@ export async function createChannel(input: {
      VALUES ($1, $2, $3, $4)
      RETURNING id::text, user_id::text, slug, display_name, title, category_id::text,
                NULL AS category_name, NULL AS category_slug, banned, stream_key,
-               ingest_id, key_version`,
+               ingest_id, key_version, NULL AS avatar_url, NULL AS banner_url, '' AS about`,
     [input.userId, input.slug, input.displayName, newStreamKey()],
   );
   const ingestId = streamIdForUid(input.userId);
@@ -266,14 +315,48 @@ export async function createChannel(input: {
 
 export async function updateChannel(
   userId: string,
-  input: { title: string; categoryId: string | null; displayName: string },
+  input: {
+    title: string;
+    categoryId: string | null;
+    displayName: string;
+    about?: string;
+    avatarUrl?: string | null;
+    bannerUrl?: string | null;
+  },
 ): Promise<void> {
   await query(
     `UPDATE live_channels
-     SET title = $2, category_id = $3, display_name = $4, updated_at = now()
+     SET title = $2,
+         category_id = $3,
+         display_name = $4,
+         about = COALESCE($5, about),
+         avatar_url = CASE WHEN $6::boolean THEN $7 ELSE avatar_url END,
+         banner_url = CASE WHEN $8::boolean THEN $9 ELSE banner_url END,
+         updated_at = now()
      WHERE user_id = $1`,
-    [userId, input.title, input.categoryId, input.displayName],
+    [
+      userId,
+      input.title,
+      input.categoryId,
+      input.displayName,
+      input.about ?? null,
+      input.avatarUrl !== undefined,
+      input.avatarUrl ?? null,
+      input.bannerUrl !== undefined,
+      input.bannerUrl ?? null,
+    ],
   );
+}
+
+export async function publicNameForUser(userId: string): Promise<string> {
+  const result = await query<{ name: string | null }>(
+    `SELECT COALESCE(c.display_name, u.username) AS name
+     FROM users u
+     LEFT JOIN live_channels c ON c.user_id = u.id
+     WHERE u.id = $1`,
+    [userId],
+  );
+  return result.rows[0]?.name || "Tittare";
 }
 
 export async function rotateStreamKey(userId: string): Promise<string> {

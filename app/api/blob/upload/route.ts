@@ -29,16 +29,21 @@ export async function POST(request: Request): Promise<NextResponse> {
       request,
       onBeforeGenerateToken: async (_pathname, clientPayload) => {
         const user = await getSessionUser();
-        if (!user?.isAdmin) {
+        if (!user) {
+          throw new Error("Logga in för att ladda upp filer.");
+        }
+
+        const channelImage = clientPayload === "avatar" || clientPayload === "banner";
+        if (!channelImage && !user.isAdmin) {
           throw new Error("Endast administratörer kan ladda upp filer.");
         }
 
-        const kind = clientPayload === "poster" ? "poster" : "video";
+        const kind = channelImage ? clientPayload : clientPayload === "poster" ? "poster" : "video";
         return {
-          allowedContentTypes: kind === "poster" ? POSTER_TYPES : VIDEO_TYPES,
+          allowedContentTypes: kind === "video" ? VIDEO_TYPES : POSTER_TYPES,
           addRandomSuffix: true,
           maximumSizeInBytes:
-            kind === "poster" ? 15 * 1024 * 1024 : 5 * 1024 * 1024 * 1024,
+            kind === "video" ? 5 * 1024 * 1024 * 1024 : 8 * 1024 * 1024,
           tokenPayload: JSON.stringify({ userId: user.id, kind }),
         };
       },

@@ -6,11 +6,14 @@ import { GoLiveLink } from "@/components/GoLiveLink";
 import { MobileSidebar } from "@/components/MobileSidebar";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { getSessionUser } from "@/lib/auth";
-import { listFollowedChannels, listLiveChannels } from "@/lib/channels";
+import { SidebarChannels } from "@/components/SidebarChannels";
+import { ensureChannelForUser, listFollowedChannels, listLiveChannels } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 
 export async function SiteShell({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
+  const ownChannel =
+    user && hasDatabaseUrl() ? await ensureChannelForUser(user.id).catch(() => null) : null;
   const live = hasDatabaseUrl() ? await listLiveChannels().catch(() => []) : [];
   const following =
     user && hasDatabaseUrl() ? await listFollowedChannels(user.id).catch(() => []) : [];
@@ -32,6 +35,11 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
             Följer
           </Link>
         ) : null}
+        {ownChannel ? (
+          <Link href={`/kanal/${ownChannel.slug}`} className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10">
+            Min kanal
+          </Link>
+        ) : null}
         <GoLiveLink
           href={user ? "/studio" : "/logga-in?next=/studio"}
           className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-blue-500/10"
@@ -39,42 +47,25 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
           Gå live
         </GoLiveLink>
       </nav>
-      {user ? (
-        <section>
-          <h2 className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#8ea2cc]">Följer</h2>
-          {following.length === 0 ? (
-            <p className="px-3 text-xs text-[#60739e]">Du följer inga kanaler än.</p>
-          ) : (
-            <ul className="space-y-1">
-              {following.map((channel) => (
-                <li key={channel.id}>
-                  <Link href={`/kanal/${channel.slug}`} className="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm hover:bg-blue-500/10">
-                    <span className={channel.live ? "text-white" : "text-slate-400"}>{channel.displayName}</span>
-                    <span className="text-[10px] text-[#60739e]">{channel.live ? "Live" : "Offline"}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
-      <section>
-        <h2 className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#8ea2cc]">Live nu</h2>
-        {live.length === 0 ? (
-          <p className="px-3 text-xs leading-5 text-[#60739e]">Ingen sänder just nu.</p>
-        ) : (
-          <ul className="space-y-1">
-            {live.map((channel) => (
-              <li key={channel.id}>
-                <Link href={`/kanal/${channel.slug}`} className="block rounded-lg px-3 py-1.5 hover:bg-blue-500/10">
-                  <span className="block truncate text-sm text-white">{channel.displayName}</span>
-                  <span className="block truncate text-[11px] text-[#60739e]">{channel.categoryName ?? "IRL"}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <SidebarChannels
+        signedIn={Boolean(user)}
+        following={following.map((channel) => ({
+          slug: channel.slug,
+          displayName: channel.displayName,
+          live: channel.live,
+          viewers: channel.viewers,
+          categoryName: channel.categoryName,
+          avatarUrl: channel.avatarUrl,
+        }))}
+        live={live.map((channel) => ({
+          slug: channel.slug,
+          displayName: channel.displayName,
+          live: channel.live,
+          viewers: channel.viewers,
+          categoryName: channel.categoryName,
+          avatarUrl: channel.avatarUrl,
+        }))}
+      />
       <div className="mt-auto space-y-2 px-3 pb-4 text-xs text-[#8ea2cc]">
         <Link href="/installera" className="block hover:text-white">Installera appen</Link>
         <Link href="/tv" className="block hover:text-white">Android TV</Link>
@@ -109,7 +100,13 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
-              <Link href="/profil" className="rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-blue-500/10">
+              <Link href="/min-kanal" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-blue-500/10 sm:inline">
+                Min kanal
+              </Link>
+              <Link href="/studio" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-blue-500/10 md:inline">
+                Översikt
+              </Link>
+              <Link href="/profil" className="hidden rounded-lg px-3 py-1.5 text-sm text-slate-300 hover:bg-blue-500/10 sm:inline">
                 Profil
               </Link>
               <LogoutButton />

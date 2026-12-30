@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrowserBroadcast } from "@/components/BrowserBroadcast";
+import { ChannelAvatar } from "@/components/ChannelAvatar";
+import { ChannelProfileForm } from "@/components/ChannelProfileForm";
 import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
-import { getChannelByUserId, listCategories } from "@/lib/channels";
+import { ensureChannelForUser, followerCount, listCategories } from "@/lib/channels";
+import { followerLabel, viewerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
 import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
-import { createChannelAction, updateChannelAction } from "./actions";
+import { blobUploadsEnabled } from "@/lib/urls";
+import { updateChannelAction, updateChannelProfileAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,38 +29,9 @@ export default async function StudioPage() {
     );
   }
 
-  const channel = await getChannelByUserId(user.id);
+  const channel = await ensureChannelForUser(user.id);
   const categories = await listCategories();
-
-  if (!channel) {
-    return (
-      <main className="mx-auto w-full max-w-lg px-4 py-12">
-        <h1 className="display text-4xl text-white">Skapa kanal</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          Välj ett kanalnamn. Du får sedan en privat streamnyckel för OBS.
-        </p>
-        <form action={createChannelAction} className="panel mt-6 space-y-4 p-5">
-          <label className="block text-sm text-[var(--soft)]">
-            Visningsnamn
-            <input name="displayName" required className="field mt-1" />
-          </label>
-          <label className="block text-sm text-[var(--soft)]">
-            Kanaladress
-            <input name="slug" className="field mt-1" placeholder="mitt-namn" />
-          </label>
-          <button type="submit" className="btn-primary min-h-11 w-full">
-            Skapa kanal
-          </button>
-        </form>
-        <p className="mt-4 text-sm text-[#8ea2cc]">
-          Ska du sända från en konsol?{" "}
-          <Link href="/ps5" className="font-semibold text-white underline">
-            Streama från PS5
-          </Link>
-        </p>
-      </main>
-    );
-  }
+  const followers = await followerCount(channel.id);
 
   const whipUrl = livekitWhipUrl();
   const obsToken = livekitConfigured()
@@ -70,29 +45,42 @@ export default async function StudioPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <div>
-        <p className="eyebrow">Studio</p>
-        <h1 className="display mt-2 text-4xl text-white sm:text-5xl">{channel.displayName}</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          <span className={`mr-2 inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${channel.live ? "bg-rose-600 text-white" : "bg-[#142347] text-[#8ea2cc]"}`}>
-            {channel.live ? "LIVE" : "OFFLINE"}
-          </span>
-          {channel.live ? "Du är live." : "Du är offline."}{" "}
-          <Link href={`/kanal/${channel.slug}`} className="text-[var(--lime)]">
-            Öppna kanalen
-          </Link>
-          {" · "}
-          <Link href="/ps5" className="text-[var(--lime)]">
-            Streama från PS5
-          </Link>
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <ChannelAvatar name={channel.displayName} src={channel.avatarUrl} size="lg" />
+          <div>
+            <p className="eyebrow">Kanalöversikt</p>
+            <h1 className="display mt-2 text-4xl text-white">{channel.displayName}</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              <span className={`mr-2 inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${channel.live ? "bg-rose-600 text-white" : "bg-[#142347] text-[#8ea2cc]"}`}>
+                {channel.live ? "LIVE" : "OFFLINE"}
+              </span>
+              {channel.live ? viewerLabel(channel.viewers) : "Du är offline."} · {followerLabel(followers)}
+            </p>
+          </div>
+        </div>
+        <Link href={`/kanal/${channel.slug}`} className="btn-secondary">
+          Min kanal
+        </Link>
       </div>
 
+      <section className="grid gap-3 sm:grid-cols-3">
+        <div className="panel p-4">
+          <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Status</p>
+          <p className="mt-2 text-2xl font-bold text-white">{channel.live ? "Live" : "Offline"}</p>
+        </div>
+        <div className="panel p-4">
+          <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Tittare</p>
+          <p className="mt-2 text-2xl font-bold text-white">{channel.live ? channel.viewers : 0}</p>
+        </div>
+        <div className="panel p-4">
+          <p className="text-xs uppercase tracking-wider text-[#8ea2cc]">Följare</p>
+          <p className="mt-2 text-2xl font-bold text-white">{followers}</p>
+        </div>
+      </section>
+
       <form action={updateChannelAction} className="panel space-y-4 p-5">
-        <label className="block text-sm text-[var(--soft)]">
-          Visningsnamn
-          <input name="displayName" defaultValue={channel.displayName} className="field mt-1" />
-        </label>
+        <h2 className="text-xl font-bold text-white">Sändningsinfo</h2>
         <label className="block text-sm text-[var(--soft)]">
           Titel
           <input name="title" defaultValue={channel.title} className="field mt-1" />
@@ -113,6 +101,15 @@ export default async function StudioPage() {
         </button>
       </form>
 
+      <ChannelProfileForm
+        displayName={channel.displayName}
+        about={channel.about}
+        avatarUrl={channel.avatarUrl}
+        bannerUrl={channel.bannerUrl}
+        blobEnabled={blobUploadsEnabled()}
+        action={updateChannelProfileAction}
+      />
+
       {whipUrl && obsToken ? (
         <ObsPanel whipUrl={whipUrl} token={obsToken} />
       ) : (
@@ -122,6 +119,12 @@ export default async function StudioPage() {
       <BrowserBroadcast slug={channel.slug} />
       <p className="text-sm text-[#8ea2cc]">
         I Android-appen sänder du med telefonens kamera via Gå live. På iPhone och iPad använder du sändningen i webbläsaren här ovanför.
+      </p>
+      <p className="text-sm text-[#8ea2cc]">
+        Ska du sända från en konsol?{" "}
+        <Link href="/ps5" className="font-semibold text-white underline">
+          Streama från PS5
+        </Link>
       </p>
     </main>
   );

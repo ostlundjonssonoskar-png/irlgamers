@@ -7,6 +7,7 @@ type AuthFormProps = {
   action: (state: AuthFormState, formData: FormData) => Promise<AuthFormState>;
   submitLabel: string;
   includeConfirm?: boolean;
+  includeUsername?: boolean;
   nextPath?: string;
 };
 
@@ -14,6 +15,7 @@ export function AuthForm({
   action,
   submitLabel,
   includeConfirm = false,
+  includeUsername = false,
   nextPath,
 }: AuthFormProps) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -21,6 +23,20 @@ export function AuthForm({
   return (
     <form action={formAction} className="space-y-4">
       {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
+      {includeUsername ? (
+        <label className="block space-y-1.5">
+          <span className="text-sm text-[var(--soft)]">Användarnamn</span>
+          <input
+            name="username"
+            autoComplete="username"
+            required
+            minLength={3}
+            maxLength={25}
+            className="field"
+          />
+          <span className="text-xs text-[var(--muted)]">Det här blir din publika kanaladress. E-post visas aldrig.</span>
+        </label>
+      ) : null}
       <label className="block space-y-1.5">
         <span className="text-sm text-[var(--soft)]">E-post</span>
         <input
