@@ -499,7 +499,8 @@ async function createSchema(): Promise<void> {
         ('valorant', 'Valorant', 70),
         ('league-of-legends', 'League of Legends', 80),
         ('ea-fc', 'EA FC', 90),
-        ('rust', 'Rust', 100)
+        ('rust', 'Rust', 100),
+        ('fivem', 'FiveM', 110)
       ON CONFLICT (slug) DO NOTHING
     `);
     await client.query("COMMIT");
