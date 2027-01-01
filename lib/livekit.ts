@@ -32,11 +32,6 @@ export function livekitHttpUrl(): string | null {
   return url.replace(/^ws/i, "http");
 }
 
-export function livekitWhipUrl(): string | null {
-  const base = livekitHttpUrl();
-  return base ? `${base.replace(/\/$/, "")}/whip/v1` : null;
-}
-
 function roomClient(): RoomServiceClient | null {
   const host = livekitHttpUrl();
   const key = trim(process.env.LIVEKIT_API_KEY);

@@ -23,6 +23,7 @@ import {
   paidChannelSubscriptionsEnabled,
 } from "@/lib/creator-program";
 import { hasDatabaseUrl } from "@/lib/db";
+import { hlsPlaybackUrl } from "@/lib/live-config";
 import { getChannelMonetization } from "@/lib/monetization";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function ChannelPage({
           }
         />
         <div className="sticky top-14 z-20 overflow-hidden bg-black lg:static">
-          <LivePlayer slug={channel.slug} live={channel.live} />
+          <LivePlayer slug={channel.slug} live={channel.live} hlsSrc={hlsPlaybackUrl(channel.ingestId)} />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 px-3 lg:px-0">
           <div className="flex min-w-0 items-start gap-3">
