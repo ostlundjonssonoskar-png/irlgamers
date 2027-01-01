@@ -8,6 +8,7 @@ import {
   deleteMuxLiveStream,
   muxApiConfigured,
   muxPlaylistIsLive,
+  muxSrtPublishUrl,
   resetMuxStreamKey,
   retrieveMuxLiveStream,
 } from "@/lib/mux";
@@ -34,6 +35,8 @@ export type LiveChannel = {
   ingestId: string;
   keyVersion: number;
   streamKey?: string;
+  srtPassphrase?: string;
+  srtUrl?: string;
   muxPlaybackId: string | null;
   muxLive: boolean;
   live: boolean;
@@ -122,16 +125,17 @@ async function channelLiveState(
 
 async function saveMuxLiveStream(
   userId: string,
-  stream: { id: string; playbackId: string; streamKey: string },
+  stream: { id: string; playbackId: string; streamKey: string; srtPassphrase: string | null },
 ): Promise<boolean> {
   const result = await query(
     `UPDATE live_channels
      SET mux_live_stream_id = $2,
          mux_playback_id = $3,
          mux_stream_key = $4,
+         mux_srt_passphrase = $5,
          updated_at = now()
      WHERE user_id = $1 AND mux_live_stream_id IS NULL`,
-    [userId, stream.id, stream.playbackId, stream.streamKey],
+    [userId, stream.id, stream.playbackId, stream.streamKey, stream.srtPassphrase],
   );
   return (result.rowCount ?? 0) > 0;
 }
@@ -140,13 +144,15 @@ async function readMuxCredentials(userId: string): Promise<{
   liveStreamId: string | null;
   playbackId: string | null;
   streamKey: string | null;
+  srtPassphrase: string | null;
 } | null> {
   const result = await query<{
     mux_live_stream_id: string | null;
     mux_playback_id: string | null;
     mux_stream_key: string | null;
+    mux_srt_passphrase: string | null;
   }>(
-    `SELECT mux_live_stream_id, mux_playback_id, mux_stream_key
+    `SELECT mux_live_stream_id, mux_playback_id, mux_stream_key, mux_srt_passphrase
      FROM live_channels
      WHERE user_id = $1`,
     [userId],
@@ -159,12 +165,29 @@ async function readMuxCredentials(userId: string): Promise<{
     liveStreamId: row.mux_live_stream_id,
     playbackId: row.mux_playback_id,
     streamKey: row.mux_stream_key,
+    srtPassphrase: row.mux_srt_passphrase,
   };
+}
+
+async function saveRetrievedMuxStream(
+  userId: string,
+  stream: { playbackId: string; streamKey: string; srtPassphrase: string | null },
+): Promise<void> {
+  await query(
+    `UPDATE live_channels
+     SET mux_playback_id = $2,
+         mux_stream_key = $3,
+         mux_srt_passphrase = $4,
+         updated_at = now()
+     WHERE user_id = $1`,
+    [userId, stream.playbackId, stream.streamKey, stream.srtPassphrase],
+  );
 }
 
 export async function ensureMuxLiveStream(userId: string): Promise<{
   playbackId: string;
   streamKey: string;
+  srtPassphrase: string | null;
 } | null> {
   if (!muxApiConfigured()) {
     return null;
@@ -174,33 +197,47 @@ export async function ensureMuxLiveStream(userId: string): Promise<{
   if (!existing) {
     return null;
   }
-  if (existing.playbackId && existing.streamKey) {
-    return { playbackId: existing.playbackId, streamKey: existing.streamKey };
+  if (existing.playbackId && existing.streamKey && existing.srtPassphrase) {
+    return {
+      playbackId: existing.playbackId,
+      streamKey: existing.streamKey,
+      srtPassphrase: existing.srtPassphrase,
+    };
   }
   if (existing.liveStreamId) {
     const retrieved = await retrieveMuxLiveStream(existing.liveStreamId);
     if (!retrieved) {
       return null;
     }
-    await query(
-      `UPDATE live_channels
-       SET mux_playback_id = $2, mux_stream_key = $3, updated_at = now()
-       WHERE user_id = $1`,
-      [userId, retrieved.playbackId, retrieved.streamKey],
-    );
-    return { playbackId: retrieved.playbackId, streamKey: retrieved.streamKey };
+    await saveRetrievedMuxStream(userId, retrieved);
+    return {
+      playbackId: retrieved.playbackId,
+      streamKey: retrieved.streamKey,
+      srtPassphrase: retrieved.srtPassphrase,
+    };
   }
 
   const created = await createMuxLiveStream(userId);
-  const saved = await saveMuxLiveStream(userId, created);
+  const ready = created.srtPassphrase
+    ? created
+    : ((await retrieveMuxLiveStream(created.id)) ?? created);
+  const saved = await saveMuxLiveStream(userId, ready);
   if (saved) {
-    return { playbackId: created.playbackId, streamKey: created.streamKey };
+    return {
+      playbackId: ready.playbackId,
+      streamKey: ready.streamKey,
+      srtPassphrase: ready.srtPassphrase,
+    };
   }
 
   await deleteMuxLiveStream(created.id).catch(() => undefined);
   const raced = await readMuxCredentials(userId);
   if (raced?.playbackId && raced.streamKey) {
-    return { playbackId: raced.playbackId, streamKey: raced.streamKey };
+    return {
+      playbackId: raced.playbackId,
+      streamKey: raced.streamKey,
+      srtPassphrase: raced.srtPassphrase,
+    };
   }
   return null;
 }
@@ -375,12 +412,18 @@ export async function getChannelByUserId(userId: string): Promise<LiveChannel | 
   const live = (await readLiveRooms([row.slug])).get(row.slug);
   let streamKey = row.ingest_id ? obsStreamKey(row.ingest_id, row.key_version) : null;
   let muxPlaybackId = row.mux_playback_id;
+  let srtPassphrase: string | undefined;
+  let srtUrl: string | undefined;
   if (muxApiConfigured()) {
     try {
       const mux = await ensureMuxLiveStream(row.user_id);
       if (mux) {
         streamKey = mux.streamKey;
         muxPlaybackId = mux.playbackId;
+        srtPassphrase = mux.srtPassphrase ?? undefined;
+        srtUrl = mux.srtPassphrase
+          ? (muxSrtPublishUrl(mux.streamKey, mux.srtPassphrase) ?? undefined)
+          : undefined;
       } else {
         streamKey = null;
       }
@@ -396,6 +439,8 @@ export async function getChannelByUserId(userId: string): Promise<LiveChannel | 
     ...mapChannel(row, state.live, live?.viewers ?? 0, state.muxLive),
     muxPlaybackId,
     streamKey: streamKey ?? undefined,
+    srtPassphrase,
+    srtUrl,
   };
 }
 
@@ -528,13 +573,11 @@ export async function rotateStreamKey(userId: string): Promise<string> {
       throw new Error("Streamingnyckeln kunde inte bytas.");
     }
     const reset = await resetMuxStreamKey(credentials.liveStreamId);
-    await query(
-      `UPDATE live_channels
-       SET mux_stream_key = $2, mux_playback_id = $3, updated_at = now()
-       WHERE user_id = $1`,
-      [userId, reset.streamKey, reset.playbackId],
-    );
-    return reset.streamKey;
+    const refreshed = reset.srtPassphrase
+      ? reset
+      : ((await retrieveMuxLiveStream(credentials.liveStreamId)) ?? reset);
+    await saveRetrievedMuxStream(userId, refreshed);
+    return refreshed.streamKey;
   }
 
   const channel = await getChannelByUserId(userId);

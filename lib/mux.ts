@@ -3,6 +3,7 @@ const LIVE_CHECK_TTL_MS = 5000;
 const LIVE_CHECK_TIMEOUT_MS = 2500;
 
 export const MUX_RTMPS_URL = "rtmps://global-live.mux.com:443/app";
+export const MUX_SRT_URL = "srt://global-live.mux.com:6001";
 
 const liveCache = new Map<string, { value: boolean; expiresAt: number }>();
 const liveInflight = new Map<string, Promise<boolean>>();
@@ -10,6 +11,7 @@ const liveInflight = new Map<string, Promise<boolean>>();
 export type MuxLiveStream = {
   id: string;
   streamKey: string;
+  srtPassphrase: string | null;
   playbackId: string;
   status: string;
 };
@@ -22,6 +24,7 @@ type MuxPlaybackId = {
 type MuxLiveStreamPayload = {
   id?: string;
   stream_key?: string;
+  srt_passphrase?: string;
   status?: string;
   playback_ids?: MuxPlaybackId[];
 };
@@ -40,6 +43,16 @@ export function muxApiConfigured(): boolean {
 
 export function isMuxPlaybackId(value: string): boolean {
   return /^[A-Za-z0-9]+$/.test(value);
+}
+
+export function muxSrtPublishUrl(streamKey: string, passphrase: string): string | null {
+  const key = streamKey.trim();
+  const secret = passphrase.trim();
+  if (!key || !secret) {
+    return null;
+  }
+  const params = new URLSearchParams({ streamid: key, passphrase: secret });
+  return `${MUX_SRT_URL}?${params.toString()}`;
 }
 
 export function muxPlaybackUrl(playbackId: string): string | null {
@@ -85,6 +98,7 @@ function readLiveStream(payload: MuxLiveStreamPayload | undefined): MuxLiveStrea
   return {
     id,
     streamKey,
+    srtPassphrase: payload?.srt_passphrase?.trim() || null,
     playbackId,
     status: payload?.status ?? "idle",
   };
