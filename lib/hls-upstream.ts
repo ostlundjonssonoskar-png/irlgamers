@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { livePublicUrl } from "@/lib/live-config";
 
 const PATH_PATTERN = /^live\/[a-z0-9]{32}\/[A-Za-z0-9._-]+$/;
@@ -64,12 +65,7 @@ async function probePlaylistIsLive(ingestId: string): Promise<boolean> {
   }
 }
 
-export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
-  const cached = liveCache.get(ingestId);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.value;
-  }
-
+function refreshPlaylistIsLive(ingestId: string): Promise<boolean> {
   const pending = liveInflight.get(ingestId);
   if (pending) {
     return pending;
@@ -88,5 +84,29 @@ export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
     });
   liveInflight.set(ingestId, probe);
   return probe;
+}
+
+function refreshPlaylistIsLiveLater(ingestId: string): void {
+  const refresh = () => {
+    void refreshPlaylistIsLive(ingestId);
+  };
+  try {
+    after(refresh);
+  } catch {
+    refresh();
+  }
+}
+
+export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
+  const cached = liveCache.get(ingestId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+  if (cached) {
+    refreshPlaylistIsLiveLater(ingestId);
+    return cached.value;
+  }
+
+  return refreshPlaylistIsLive(ingestId);
 }
 
