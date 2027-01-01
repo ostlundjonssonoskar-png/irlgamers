@@ -11,7 +11,6 @@ import { ensureChannelForUser, followerCount, listCategories } from "@/lib/chann
 import { followerLabel, viewerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
 import { liveRtmpUrl } from "@/lib/live-config";
-import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
 import {
   getChannelMonetization,
   getCreatorEarnings,
@@ -55,15 +54,6 @@ export default async function StudioPage({
   const applyError = params.ansokan;
 
   const serverUrl = liveRtmpUrl();
-  const whipUrl = livekitWhipUrl();
-  const obsToken = livekitConfigured()
-    ? await createLivekitToken({
-        room: channel.slug,
-        identity: `publisher-${channel.id}`,
-        name: channel.displayName,
-        publish: true,
-      })
-    : null;
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
@@ -153,8 +143,6 @@ export default async function StudioPage({
           serverUrl={serverUrl}
           streamKey={channel.streamKey}
           rotateAction={rotateKeyAction}
-          whipUrl={whipUrl}
-          whipToken={obsToken}
         />
       ) : (
         <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>

@@ -6,7 +6,6 @@ import { getSessionUser } from "@/lib/auth";
 import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
 import { liveRtmpUrl } from "@/lib/live-config";
-import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
 
 export const dynamic = "force-dynamic";
 
@@ -56,16 +55,6 @@ export default async function Ps5Page() {
   const user = await getSessionUser();
   const channel = user && hasDatabaseUrl() ? await ensureChannelForUser(user.id) : null;
   const serverUrl = liveRtmpUrl();
-  const whipUrl = livekitWhipUrl();
-  const obsToken =
-    channel && livekitConfigured()
-      ? await createLivekitToken({
-          room: channel.slug,
-          identity: `publisher-${channel.id}`,
-          name: channel.displayName,
-          publish: true,
-        })
-      : null;
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -165,8 +154,6 @@ export default async function Ps5Page() {
             streamKey={channel.streamKey}
             rotateAction={rotateKeyAction}
             returnTo="/ps5"
-            whipUrl={whipUrl}
-            whipToken={obsToken}
           />
         ) : (
           <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>

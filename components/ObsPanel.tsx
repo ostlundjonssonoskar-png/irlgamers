@@ -7,8 +7,6 @@ type ObsPanelProps = {
   streamKey: string;
   rotateAction: (formData: FormData) => Promise<void>;
   returnTo?: string;
-  whipUrl?: string | null;
-  whipToken?: string | null;
 };
 
 export function ObsPanel({
@@ -16,14 +14,11 @@ export function ObsPanel({
   streamKey,
   rotateAction,
   returnTo = "/studio",
-  whipUrl,
-  whipToken,
 }: ObsPanelProps) {
   const [shown, setShown] = useState(false);
-  const [whipShown, setWhipShown] = useState(false);
-  const [copied, setCopied] = useState<"server" | "key" | "whip" | "token" | null>(null);
+  const [copied, setCopied] = useState<"server" | "key" | null>(null);
 
-  async function copy(kind: "server" | "key" | "whip" | "token", value: string) {
+  async function copy(kind: "server" | "key", value: string) {
     await navigator.clipboard.writeText(value);
     setCopied(kind);
     window.setTimeout(() => setCopied(null), 1500);
@@ -77,45 +72,6 @@ export function ObsPanel({
           Skapa ny nyckel
         </button>
       </form>
-      {whipUrl && whipToken ? (
-        <details className="rounded-[10px] border border-[#1c2c56] bg-[#0c1733] px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-white">WHIP (valfritt)</summary>
-          <p className="mt-3 text-sm leading-6 text-[#c5d4f2]">
-            WHIP fungerar fortfarande. Använd det bara om du vill sända med tjänsten WHIP i OBS. Token gäller i
-            sex timmar.
-          </p>
-          <div className="mt-4">
-            <p className="mb-2 text-sm font-semibold text-[#8ea2cc]">WHIP-server</p>
-            <input
-              readOnly
-              value={whipUrl}
-              className="field font-mono text-sm"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <button type="button" className="btn-secondary mt-3" onClick={() => void copy("whip", whipUrl)}>
-              {copied === "whip" ? "Kopierad" : "Kopiera"}
-            </button>
-          </div>
-          <div className="mt-4">
-            <p className="mb-2 text-sm font-semibold text-[#8ea2cc]">Bearer-token</p>
-            <input
-              readOnly
-              type={whipShown ? "text" : "password"}
-              value={whipToken}
-              className="field font-mono text-sm"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary" onClick={() => setWhipShown((value) => !value)}>
-                {whipShown ? "Dölj" : "Visa"}
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => void copy("token", whipToken)}>
-                {copied === "token" ? "Kopierad" : "Kopiera"}
-              </button>
-            </div>
-          </div>
-        </details>
-      ) : null}
     </section>
   );
 }
