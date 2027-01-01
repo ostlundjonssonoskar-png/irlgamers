@@ -574,13 +574,15 @@ async function withDeadlockRetry(fn: () => Promise<void>): Promise<void> {
 
 export async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
-    schemaReady = withDeadlockRetry(createSchema).catch((error) => {
+    schemaReady = withDeadlockRetry(async () => {
+      await createSchema();
+      await backfillUserChannels();
+    }).catch((error) => {
       schemaReady = null;
       throw error;
     });
   }
   await schemaReady;
-  await withDeadlockRetry(backfillUserChannels);
 }
 
 export async function query<T extends QueryResultRow>(

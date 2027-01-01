@@ -1,6 +1,6 @@
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 import { query } from "@/lib/db";
-import { syncStreamSession } from "@/lib/stream-sessions";
+import { closeOfflineStreamSessions, syncStreamSession } from "@/lib/stream-sessions";
 
 export type LiveRoomState = {
   live: boolean;
@@ -124,14 +124,8 @@ export async function readLiveRooms(slugs: string[]): Promise<Map<string, LiveRo
       }),
     );
     await persistLiveRooms(slugs, states);
-    await Promise.all(
-      slugs
-        .filter((slug) => !states.has(slug))
-        .map((slug) =>
-          syncStreamSession({ slug, live: false, viewerIdentities: [] }).catch(
-            () => undefined,
-          ),
-        ),
+    await closeOfflineStreamSessions(slugs.filter((slug) => !states.has(slug))).catch(
+      () => undefined,
     );
   } catch {
     const cached = await query<{ slug: string; is_live: boolean; viewer_count: number }>(
@@ -146,13 +140,20 @@ export async function readLiveRooms(slugs: string[]): Promise<Map<string, LiveRo
 }
 
 async function persistLiveRooms(slugs: string[], states: Map<string, LiveRoomState>): Promise<void> {
-  for (const slug of slugs) {
-    const state = states.get(slug) ?? { live: false, viewers: 0 };
-    await query(
-      "UPDATE live_channels SET is_live = $2, viewer_count = $3 WHERE slug = $1",
-      [slug, state.live, state.viewers],
-    ).catch(() => undefined);
+  if (slugs.length === 0) {
+    return;
   }
+
+  const liveFlags = slugs.map((slug) => Boolean(states.get(slug)?.live));
+  const viewers = slugs.map((slug) => states.get(slug)?.viewers ?? 0);
+  await query(
+    `UPDATE live_channels AS c
+     SET is_live = v.live, viewer_count = v.viewers
+     FROM unnest($1::text[], $2::boolean[], $3::int[]) AS v(slug, live, viewers)
+     WHERE c.slug = v.slug
+       AND (c.is_live IS DISTINCT FROM v.live OR c.viewer_count IS DISTINCT FROM v.viewers)`,
+    [slugs, liveFlags, viewers],
+  ).catch(() => undefined);
 }
 
 export async function setRoomLiveState(
