@@ -6,7 +6,15 @@ export function isPlaybackPath(path: string): boolean {
   return PATH_PATTERN.test(path);
 }
 
-export async function fetchMediaHls(path: string): Promise<Response | null> {
+const LIVE_CHECK_TTL_MS = 5000;
+const LIVE_CHECK_TIMEOUT_MS = 2000;
+const liveCache = new Map<string, { value: boolean; expiresAt: number }>();
+const liveInflight = new Map<string, Promise<boolean>>();
+
+export async function fetchMediaHls(
+  path: string,
+  timeoutMs = 8000,
+): Promise<Response | null> {
   const base = livePublicUrl();
   if (!base || !isPlaybackPath(path)) {
     return null;
@@ -20,7 +28,7 @@ export async function fetchMediaHls(path: string): Promise<Response | null> {
       headers: cookie ? { cookie } : undefined,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) {
@@ -40,9 +48,12 @@ export async function fetchMediaHls(path: string): Promise<Response | null> {
   return null;
 }
 
-export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
+async function probePlaylistIsLive(ingestId: string): Promise<boolean> {
   try {
-    const response = await fetchMediaHls(`live/${ingestId}/index.m3u8`);
+    const response = await fetchMediaHls(
+      `live/${ingestId}/index.m3u8`,
+      LIVE_CHECK_TIMEOUT_MS,
+    );
     if (!response?.ok) {
       return false;
     }
@@ -51,5 +62,31 @@ export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function hlsPlaylistIsLive(ingestId: string): Promise<boolean> {
+  const cached = liveCache.get(ingestId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  const pending = liveInflight.get(ingestId);
+  if (pending) {
+    return pending;
+  }
+
+  const probe = probePlaylistIsLive(ingestId)
+    .then((value) => {
+      liveCache.set(ingestId, {
+        value,
+        expiresAt: Date.now() + LIVE_CHECK_TTL_MS,
+      });
+      return value;
+    })
+    .finally(() => {
+      liveInflight.delete(ingestId);
+    });
+  liveInflight.set(ingestId, probe);
+  return probe;
 }
 
