@@ -3,11 +3,18 @@
 import { useState } from "react";
 
 type ObsPanelProps = {
-  whipUrl: string;
-  token: string;
+  serverUrl: string;
+  streamKey: string;
+  rotateAction: (formData: FormData) => Promise<void>;
+  returnTo?: string;
 };
 
-export function ObsPanel({ whipUrl, token }: ObsPanelProps) {
+export function ObsPanel({
+  serverUrl,
+  streamKey,
+  rotateAction,
+  returnTo = "/studio",
+}: ObsPanelProps) {
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState<"server" | "key" | null>(null);
 
@@ -21,30 +28,32 @@ export function ObsPanel({ whipUrl, token }: ObsPanelProps) {
     <section className="card space-y-5 p-5">
       <h2 className="text-xl font-bold text-white">Anslut OBS Studio</h2>
       <p className="text-sm leading-6 text-[#c5d4f2]">
-        Använd WHIP i OBS. Det skickar bilden utan extra omkodning hos LiveKit. Gratisplanen har ett tak,
-        så håll bithastigheten runt 2500 kbps.
+        I OBS: öppna Inställningar → Ström. Välj tjänst <b>Anpassad</b> (Custom). Klistra in servern och
+        din egen streamingnyckel. Låt OBS egen autentisering vara av.
       </p>
       <div className="rounded-[10px] border border-[#c9a227]/70 bg-[#1a1608] px-4 py-4 text-[#f0d56a]">
-        Dela aldrig din sändningsnyckel. Den som har den kan sända på din kanal.
+        Dela aldrig din streamingnyckel. Den som har den kan sända på din kanal.
       </div>
       <div>
-        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">WHIP-server</p>
+        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">
+          {serverUrl.startsWith("rtmps://") ? "Server (RTMPS – krypterad)" : "Server"}
+        </p>
         <input
           readOnly
-          value={whipUrl}
+          value={serverUrl}
           className="field font-mono text-sm"
           onFocus={(event) => event.currentTarget.select()}
         />
-        <button type="button" className="btn-secondary mt-3" onClick={() => void copy("server", whipUrl)}>
+        <button type="button" className="btn-secondary mt-3" onClick={() => void copy("server", serverUrl)}>
           {copied === "server" ? "Kopierad" : "Kopiera"}
         </button>
       </div>
       <div>
-        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">Bearer-token</p>
+        <p className="mb-2 text-lg font-semibold text-[#8ea2cc]">Streamingnyckel</p>
         <input
           readOnly
           type={shown ? "text" : "password"}
-          value={token}
+          value={streamKey}
           className="field font-mono text-sm"
           onFocus={(event) => event.currentTarget.select()}
         />
@@ -52,14 +61,17 @@ export function ObsPanel({ whipUrl, token }: ObsPanelProps) {
           <button type="button" className="btn-secondary" onClick={() => setShown((value) => !value)}>
             {shown ? "Dölj" : "Visa"}
           </button>
-          <button type="button" className="btn-secondary" onClick={() => void copy("key", token)}>
+          <button type="button" className="btn-secondary" onClick={() => void copy("key", streamKey)}>
             {copied === "key" ? "Kopierad" : "Kopiera"}
           </button>
         </div>
-        <p className="mt-3 text-sm text-[#8ea2cc]">
-          Token gäller i sex timmar. Ladda om sidan om OBS säger att nyckeln inte godkänns.
-        </p>
       </div>
+      <form action={rotateAction}>
+        <input type="hidden" name="next" value={returnTo} />
+        <button type="submit" className="w-full rounded-[10px] border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300">
+          Skapa ny nyckel
+        </button>
+      </form>
     </section>
   );
 }

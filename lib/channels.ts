@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { query } from "@/lib/db";
+import { hlsPlaylistIsLive } from "@/lib/hls-upstream";
 import { readLiveRooms } from "@/lib/livekit";
 import { obsStreamKey, streamIdForUid } from "@/lib/stream-auth";
 import { fallbackUsername, isValidUsername, normalizeUsername } from "@/lib/usernames";
@@ -131,13 +132,21 @@ export async function getCategoryBySlug(slug: string): Promise<LiveCategory | nu
     : null;
 }
 
+async function rtmpIsLive(ingestId: string | null | undefined): Promise<boolean> {
+  return ingestId ? hlsPlaylistIsLive(ingestId) : false;
+}
+
 async function withLiveState(rows: ChannelRow[]): Promise<LiveChannel[]> {
   const ready = await Promise.all(rows.filter((row) => !row.banned).map((row) => ensureIngestId(row)));
   const liveMap = await readLiveRooms(ready.map((row) => row.slug));
-  return ready.map((row) => {
-    const live = liveMap.get(row.slug);
-    return mapChannel(row, Boolean(live?.live), live?.viewers ?? 0);
-  });
+  return Promise.all(
+    ready.map(async (row) => {
+      const live = liveMap.get(row.slug);
+      const livekitLive = Boolean(live?.live);
+      const hlsLive = livekitLive ? false : await rtmpIsLive(row.ingest_id);
+      return mapChannel(row, livekitLive || hlsLive, live?.viewers ?? 0);
+    }),
+  );
 }
 
 export async function listLiveChannels(): Promise<LiveChannel[]> {
@@ -211,9 +220,11 @@ export async function getChannelBySlug(slug: string): Promise<LiveChannel | null
     return null;
   }
   const live = (await readLiveRooms([channel.slug])).get(channel.slug);
+  const livekitLive = Boolean(live?.live) && !channel.banned;
+  const hlsLive = livekitLive ? false : await rtmpIsLive(channel.ingestId);
   return {
     ...channel,
-    live: Boolean(live?.live) && !channel.banned,
+    live: (livekitLive || hlsLive) && !channel.banned,
     viewers: live?.viewers ?? 0,
   };
 }
@@ -232,9 +243,11 @@ export async function getChannelByUserId(userId: string): Promise<LiveChannel | 
   }
   const row = await ensureIngestId(raw);
   const live = (await readLiveRooms([row.slug])).get(row.slug);
+  const livekitLive = Boolean(live?.live);
+  const hlsLive = livekitLive ? false : await rtmpIsLive(row.ingest_id);
   const streamKey = row.ingest_id ? obsStreamKey(row.ingest_id, row.key_version) : null;
   return {
-    ...mapChannel(row, Boolean(live?.live), live?.viewers ?? 0),
+    ...mapChannel(row, livekitLive || hlsLive, live?.viewers ?? 0),
     streamKey: streamKey ?? undefined,
   };
 }
@@ -378,10 +391,14 @@ export async function listAllChannels(): Promise<LiveChannel[]> {
   );
   const rows = await Promise.all(result.rows.map((row) => ensureIngestId(row)));
   const liveMap = await readLiveRooms(rows.map((row) => row.slug));
-  return rows.map((row) => {
-    const live = liveMap.get(row.slug);
-    return mapChannel(row, Boolean(live?.live) && !row.banned, live?.viewers ?? 0);
-  });
+  return Promise.all(
+    rows.map(async (row) => {
+      const live = liveMap.get(row.slug);
+      const livekitLive = Boolean(live?.live) && !row.banned;
+      const hlsLive = livekitLive ? false : await rtmpIsLive(row.ingest_id);
+      return mapChannel(row, livekitLive || hlsLive, live?.viewers ?? 0);
+    }),
+  );
 }
 
 export async function setChannelBanned(channelId: string, banned: boolean): Promise<string | null> {
