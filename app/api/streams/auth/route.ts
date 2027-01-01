@@ -32,6 +32,11 @@ export async function POST(request: Request) {
 
   const attempt = readPublishAttempt(payload);
   if (!attempt || !publishTokenMatches(attempt.channelId, attempt.version, attempt.token)) {
+    console.error("RTMPS publish auth rejected", {
+      action: payload.action ?? "",
+      hasPath: Boolean(payload.path),
+      hasQuery: Boolean(payload.query),
+    });
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

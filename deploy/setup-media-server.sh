@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Update Nginx and MediaMTX on the existing IRLGamers VPS.
 # stream.irlgamers.se serves playback. ingest.irlgamers.se is the RTMPS host.
+# SITE_AUTH_URL defaults to the Vercel hostname so MediaMTX is not stopped by a
+# Cloudflare browser challenge on www.irlgamers.se.
 # Run as root after both names point at this server.
 set -euo pipefail
 
 STREAM_DOMAIN="${STREAM_DOMAIN:-stream.irlgamers.se}"
 INGEST_DOMAIN="${INGEST_DOMAIN:-ingest.irlgamers.se}"
-SITE_AUTH_URL="${SITE_AUTH_URL:-https://www.irlgamers.se/api/streams/auth}"
+SITE_AUTH_URL="${SITE_AUTH_URL:-https://irlgamers.vercel.app/api/streams/auth}"
 MEDIAMTX_API_SECRET="${MEDIAMTX_API_SECRET:?Set MEDIAMTX_API_SECRET}"
 MEDIAMTX_VERSION="${MEDIAMTX_VERSION:-v1.11.3}"
 

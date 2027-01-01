@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:stream-auth": "npx --yes tsx scripts/test-stream-auth.ts"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",

@@ -72,6 +72,29 @@ function readAttemptVersion(raw: string | null): number {
   return Number(raw);
 }
 
+function decodeAuthValue(value: string): string {
+  if (!/%[0-9a-f]{2}/i.test(value)) {
+    return value;
+  }
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function splitPathAndQuery(rawPath: string): { path: string; query: string } {
+  const decoded = decodeAuthValue(rawPath).replace(/^\/+/, "").replace(/\/+$/, "");
+  const embedded = decoded.indexOf("?");
+  if (embedded === -1) {
+    return { path: decoded, query: "" };
+  }
+  return {
+    path: decoded.slice(0, embedded).replace(/\/+$/, ""),
+    query: decoded.slice(embedded + 1),
+  };
+}
+
 export function readPublishAttempt(payload: {
   action?: string;
   path?: string;
@@ -83,20 +106,13 @@ export function readPublishAttempt(payload: {
     return null;
   }
 
-  const query = new URLSearchParams((payload.query ?? "").replace(/^\?/, ""));
-  let path = (payload.path ?? "").replace(/^\/+/, "");
-  let token = payload.token || query.get("token") || payload.password || "";
-  let version = readAttemptVersion(query.get("v"));
-
-  const embedded = path.indexOf("?");
-  if (embedded !== -1) {
-    const extra = new URLSearchParams(path.slice(embedded + 1));
-    path = path.slice(0, embedded);
-    token = token || extra.get("token") || "";
-    if (query.get("v") == null) {
-      version = readAttemptVersion(extra.get("v"));
-    }
-  }
+  const split = splitPathAndQuery(payload.path ?? "");
+  const query = new URLSearchParams(decodeAuthValue(payload.query ?? "").replace(/^\?/, ""));
+  const embedded = new URLSearchParams(split.query);
+  const path = split.path;
+  const token =
+    payload.token || query.get("token") || embedded.get("token") || payload.password || "";
+  const version = readAttemptVersion(query.get("v") ?? embedded.get("v"));
 
   const match = /^live\/([a-z0-9]{32})$/i.exec(path);
   const channelId = match?.[1]?.toLowerCase() ?? "";
