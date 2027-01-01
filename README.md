@@ -48,6 +48,8 @@ Webbläsare och tittare använder LiveKit. Sajten skapar kortlivade tokens på s
 
 OBS och PS5 använder tjänsten Anpassad (Custom) med RTMPS-servern `rtmps://ingest.irlgamers.se:1936/live` och kontots egen streamingnyckel.
 
+MediaMTX måste anropa `https://irlgamers.vercel.app/api/streams/auth` för publiceringsauth. `www.irlgamers.se` går via Cloudflare och utmanar maskinanrop, så RTMPS-publicering nekas även med rätt nyckel. En ändring i repot uppdaterar inte den körande VPS:en; `authHTTPAddress` måste bytas i `/etc/mediamtx/mediamtx.yml` och MediaMTX laddas om.
+
 Registrera webhook-adressen `https://www.irlgamers.se/api/livekit/webhook` i LiveKit så att live-status uppdateras när en sändare kopplar ner. Sajten frågar också LiveKit när sidor visas, så status stämmer även innan webhooken är registrerad.
 
 ## Appar

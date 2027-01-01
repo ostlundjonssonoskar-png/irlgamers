@@ -1,11 +1,13 @@
 # MediaMTX for IRLGamers. Copy to /etc/mediamtx/mediamtx.yml on the VPS.
 # Replace AUTH and API secrets. The site calls this API; browsers never see stream keys.
+# Use the Vercel hostname for HTTP auth. www.irlgamers.se is Cloudflare-proxied and
+# challenges machine POSTs, so MediaMTX never reaches the app and RTMPS publish fails.
 
 logLevel: info
 logDestinations: [stdout]
 
 authMethod: http
-authHTTPAddress: https://www.irlgamers.se/api/streams/auth
+authHTTPAddress: https://irlgamers.vercel.app/api/streams/auth
 
 api: yes
 apiAddress: 127.0.0.1:9997
