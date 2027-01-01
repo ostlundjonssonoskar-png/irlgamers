@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { cache } from "react";
 import { query } from "@/lib/db";
 import { hlsPlaylistIsLive } from "@/lib/hls-upstream";
 import { readLiveRooms } from "@/lib/livekit";
@@ -109,7 +110,7 @@ export function newStreamKey(): string {
   return randomBytes(18).toString("hex");
 }
 
-export async function listCategories(): Promise<LiveCategory[]> {
+export const listCategories = cache(async (): Promise<LiveCategory[]> => {
   const result = await query<{ id: string; slug: string; name: string; cover_url: string | null }>(
     "SELECT id::text, slug, name, cover_url FROM live_categories ORDER BY sort_order, name",
   );
@@ -119,7 +120,7 @@ export async function listCategories(): Promise<LiveCategory[]> {
     name: row.name,
     coverUrl: row.cover_url,
   }));
-}
+});
 
 export async function getCategoryBySlug(slug: string): Promise<LiveCategory | null> {
   const result = await query<{ id: string; slug: string; name: string; cover_url: string | null }>(
@@ -149,7 +150,7 @@ async function withLiveState(rows: ChannelRow[]): Promise<LiveChannel[]> {
   );
 }
 
-export async function listLiveChannels(): Promise<LiveChannel[]> {
+export const listLiveChannels = cache(async (): Promise<LiveChannel[]> => {
   const result = await query<ChannelRow>(
     `SELECT ${CHANNEL_SELECT}
      FROM live_channels c
@@ -159,7 +160,7 @@ export async function listLiveChannels(): Promise<LiveChannel[]> {
   );
   const channels = await withLiveState(result.rows);
   return channels.filter((channel) => channel.live);
-}
+});
 
 export async function searchChannels(q: string): Promise<LiveChannel[]> {
   const result = await query<ChannelRow>(
@@ -382,7 +383,7 @@ export async function rotateStreamKey(userId: string): Promise<string> {
   return channel?.ingestId ? (obsStreamKey(channel.ingestId, nextVersion) ?? "") : "";
 }
 
-export async function listAllChannels(): Promise<LiveChannel[]> {
+export const listAllChannels = cache(async (): Promise<LiveChannel[]> => {
   const result = await query<ChannelRow>(
     `SELECT ${CHANNEL_SELECT}
      FROM live_channels c
@@ -399,7 +400,7 @@ export async function listAllChannels(): Promise<LiveChannel[]> {
       return mapChannel(row, livekitLive || hlsLive, live?.viewers ?? 0);
     }),
   );
-}
+});
 
 export async function setChannelBanned(channelId: string, banned: boolean): Promise<string | null> {
   const result = await query<{ slug: string }>(
@@ -432,7 +433,7 @@ export async function toggleFollow(userId: string, channelId: string): Promise<b
   return true;
 }
 
-export async function listFollowedChannels(userId: string): Promise<LiveChannel[]> {
+export const listFollowedChannels = cache(async (userId: string): Promise<LiveChannel[]> => {
   const result = await query<ChannelRow>(
     `SELECT ${CHANNEL_SELECT}
      FROM live_follows f
@@ -444,7 +445,7 @@ export async function listFollowedChannels(userId: string): Promise<LiveChannel[
   );
   const channels = await withLiveState(result.rows);
   return channels.sort((a, b) => Number(b.live) - Number(a.live));
-}
+});
 
 export async function followerCount(channelId: string): Promise<number> {
   const result = await query<{ count: string }>(

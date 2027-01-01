@@ -13,13 +13,13 @@ import { hasDatabaseUrl } from "@/lib/db";
 
 export async function SiteShell({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
-  const ownChannel =
-    user && hasDatabaseUrl() ? await ensureChannelForUser(user.id).catch(() => null) : null;
-  const wallet =
-    user && hasDatabaseUrl() ? await getBuyersWallet(user.id).catch(() => null) : null;
-  const live = hasDatabaseUrl() ? await listLiveChannels().catch(() => []) : [];
-  const following =
-    user && hasDatabaseUrl() ? await listFollowedChannels(user.id).catch(() => []) : [];
+  const dbReady = hasDatabaseUrl();
+  const [ownChannel, wallet, live, following] = await Promise.all([
+    user && dbReady ? ensureChannelForUser(user.id).catch(() => null) : Promise.resolve(null),
+    user && dbReady ? getBuyersWallet(user.id).catch(() => null) : Promise.resolve(null),
+    dbReady ? listLiveChannels().catch(() => []) : Promise.resolve([]),
+    user && dbReady ? listFollowedChannels(user.id).catch(() => []) : Promise.resolve([]),
+  ]);
 
   const sidebar = (
     <div className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-4">

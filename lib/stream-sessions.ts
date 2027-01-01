@@ -178,3 +178,23 @@ export async function closeStreamSessionBySlug(slug: string): Promise<void> {
   }
   await closeOpenSession(channel.id);
 }
+
+export async function closeOfflineStreamSessions(slugs: string[]): Promise<void> {
+  if (slugs.length === 0) {
+    return;
+  }
+
+  await query(
+    `UPDATE stream_sessions AS s
+     SET ended_at = now(),
+         avg_viewers = CASE
+           WHEN s.sample_count > 0 THEN s.viewer_sum::float / s.sample_count
+           ELSE 0
+         END
+     FROM live_channels AS c
+     WHERE s.channel_id = c.id
+       AND s.ended_at IS NULL
+       AND c.slug = ANY($1::text[])`,
+    [slugs],
+  );
+}
