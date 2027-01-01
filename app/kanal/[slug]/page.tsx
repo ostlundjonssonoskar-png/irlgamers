@@ -6,6 +6,7 @@ import { FollowButton } from "@/components/FollowButton";
 import { LiveChat } from "@/components/LiveChat";
 import { LivePlayer } from "@/components/LivePlayer";
 import { LiveViewerCount } from "@/components/LiveViewerCount";
+import { MuxPlayerFrame } from "@/components/MuxPlayerFrame";
 import { getSessionUser } from "@/lib/auth";
 import { getBuyersWallet, getReceivedBuyers } from "@/lib/buyers";
 import {
@@ -66,7 +67,15 @@ export default async function ChannelPage({
           }
         />
         <div className="sticky top-14 z-20 overflow-hidden bg-black lg:static">
-          <LivePlayer slug={channel.slug} live={channel.live} hlsSrc={hlsPlaybackUrl(channel.ingestId)} />
+          {channel.muxLive && channel.muxPlaybackId ? (
+            <MuxPlayerFrame
+              playbackId={channel.muxPlaybackId}
+              title={channel.title || channel.displayName}
+              viewerUserId={user?.id}
+            />
+          ) : (
+            <LivePlayer slug={channel.slug} live={channel.live} hlsSrc={hlsPlaybackUrl(channel.ingestId)} />
+          )}
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 px-3 lg:px-0">
           <div className="flex min-w-0 items-start gap-3">

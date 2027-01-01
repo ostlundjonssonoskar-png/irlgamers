@@ -5,6 +5,7 @@ import { ChannelAvatar } from "@/components/ChannelAvatar";
 import { ChannelProfileForm } from "@/components/ChannelProfileForm";
 import { CreatorProgramPanel } from "@/components/CreatorProgramPanel";
 import { ObsPanel } from "@/components/ObsPanel";
+import { SrtPanel } from "@/components/SrtPanel";
 import { getSessionUser } from "@/lib/auth";
 import { getReceivedBuyers } from "@/lib/buyers";
 import { ensureChannelForUser, followerCount, listCategories } from "@/lib/channels";
@@ -147,6 +148,14 @@ export default async function StudioPage({
       ) : (
         <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>
       )}
+
+      {channel.srtUrl && channel.streamKey && channel.srtPassphrase ? (
+        <SrtPanel
+          srtUrl={channel.srtUrl}
+          streamId={channel.streamKey}
+          passphrase={channel.srtPassphrase}
+        />
+      ) : null}
 
       <BrowserBroadcast slug={channel.slug} />
       <p className="text-sm text-[#8ea2cc]">

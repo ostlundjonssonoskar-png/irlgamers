@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { rotateKeyAction } from "@/app/studio/actions";
 import { ObsPanel } from "@/components/ObsPanel";
+import { SrtPanel } from "@/components/SrtPanel";
 import { getSessionUser } from "@/lib/auth";
 import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
@@ -149,12 +150,21 @@ export default async function Ps5Page() {
             </Link>
           </section>
         ) : serverUrl && channel.streamKey ? (
-          <ObsPanel
-            serverUrl={serverUrl}
-            streamKey={channel.streamKey}
-            rotateAction={rotateKeyAction}
-            returnTo="/ps5"
-          />
+          <>
+            <ObsPanel
+              serverUrl={serverUrl}
+              streamKey={channel.streamKey}
+              rotateAction={rotateKeyAction}
+              returnTo="/ps5"
+            />
+            {channel.srtUrl && channel.srtPassphrase ? (
+              <SrtPanel
+                srtUrl={channel.srtUrl}
+                streamId={channel.streamKey}
+                passphrase={channel.srtPassphrase}
+              />
+            ) : null}
+          </>
         ) : (
           <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>
         )}

@@ -104,7 +104,11 @@ export async function rotateKeyAction(formData?: FormData) {
     redirect(`/logga-in?next=${returnTo}`);
   }
   await ensureChannelForUser(user.id);
-  await rotateStreamKey(user.id);
+  try {
+    await rotateStreamKey(user.id);
+  } catch {
+    redirect(`${returnTo}?nyckel=Streamingnyckeln%20kunde%20inte%20bytas.`);
+  }
   revalidatePath("/studio");
   revalidatePath("/ps5");
   redirect(returnTo);

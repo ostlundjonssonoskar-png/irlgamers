@@ -30,6 +30,8 @@ export async function GET() {
     serverUrl,
     streamKey: channel.streamKey,
     publishUrl: rtmpPublishUrl(serverUrl, channel.streamKey),
+    srtUrl: channel.srtUrl ?? null,
+    srtPassphrase: channel.srtPassphrase ?? null,
     title: channel.title,
     categoryId: channel.categoryId,
     channelSlug: channel.slug,
