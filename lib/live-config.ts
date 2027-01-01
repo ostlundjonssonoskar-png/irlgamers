@@ -1,3 +1,4 @@
+import { MUX_RTMPS_URL, muxApiConfigured } from "@/lib/mux";
 import { DEFAULT_HLS_BASE_URL, DEFAULT_RTMPS_URL, mediaPath } from "@/lib/stream-auth";
 
 function trimUrl(value: string | undefined): string | null {
@@ -14,6 +15,9 @@ export function liveWhipUrl(): string | null {
 }
 
 export function liveRtmpUrl(): string | null {
+  if (muxApiConfigured()) {
+    return MUX_RTMPS_URL;
+  }
   const raw = trimUrl(process.env.LIVE_RTMP_URL) || trimUrl(process.env.RTMPS_URL) || DEFAULT_RTMPS_URL;
   if (!raw) {
     return null;

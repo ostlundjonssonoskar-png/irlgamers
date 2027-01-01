@@ -304,6 +304,19 @@ async function createSchema(): Promise<void> {
     await client.query(
       "ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS about TEXT NOT NULL DEFAULT ''",
     );
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS mux_live_stream_id TEXT");
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS mux_playback_id TEXT");
+    await client.query("ALTER TABLE live_channels ADD COLUMN IF NOT EXISTS mux_stream_key TEXT");
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS live_channels_mux_live_stream_id_idx
+      ON live_channels (mux_live_stream_id)
+      WHERE mux_live_stream_id IS NOT NULL
+    `);
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS live_channels_mux_playback_id_idx
+      ON live_channels (mux_playback_id)
+      WHERE mux_playback_id IS NOT NULL
+    `);
     await client.query(`
       UPDATE users u
       SET username = c.slug
