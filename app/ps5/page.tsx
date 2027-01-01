@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { rotateKeyAction } from "@/app/studio/actions";
 import { ObsPanel } from "@/components/ObsPanel";
 import { getSessionUser } from "@/lib/auth";
 import { ensureChannelForUser } from "@/lib/channels";
 import { hasDatabaseUrl } from "@/lib/db";
+import { liveRtmpUrl } from "@/lib/live-config";
 import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Streama från PS5",
   description:
-    "Så streamar du från PlayStation 5 till IRLGamers med capturekort och OBS Studio. PS5 kan inte sända direkt hit. Stäng av HDCP, koppla HDMI och använd WHIP-adressen och din privata token.",
+    "Så streamar du från PlayStation 5 till IRLGamers med capturekort och OBS Studio. PS5 kan inte sända direkt hit. Stäng av HDCP, koppla HDMI och klistra in din RTMPS-server och streamnyckel.",
 };
 
 const needs = [
@@ -53,6 +55,7 @@ const trouble = [
 export default async function Ps5Page() {
   const user = await getSessionUser();
   const channel = user && hasDatabaseUrl() ? await ensureChannelForUser(user.id) : null;
+  const serverUrl = liveRtmpUrl();
   const whipUrl = livekitWhipUrl();
   const obsToken =
     channel && livekitConfigured()
@@ -108,9 +111,9 @@ export default async function Ps5Page() {
         {[
           "Lägg till en källa: Videoinspelningsenhet. Välj capturekortet.",
           "Lägg till ljudet från samma enhet, så spelet hörs. Det kan heta ljudenhet under källan, eller en egen ljudkälla.",
-          "Öppna Inställningar → Ström. I en del versioner heter fliken Sändning. Välj tjänst WHIP.",
-          "Server: klistra in WHIP-adressen från rutan längre ner.",
-          "Bearer-token: din egen token från samma ruta. Den gäller i sex timmar.",
+          "Öppna Inställningar → Ström. I en del versioner heter fliken Sändning. Välj tjänst Anpassad (Custom).",
+          "Server: klistra in adressen från rutan Server (RTMPS) längre ner.",
+          "Streamnyckel: din egen nyckel från samma ruta när du är inloggad. Låt OBS egen autentisering vara av.",
         ].map((step, index) => (
           <li key={step} className="flex gap-3 text-sm leading-6 text-[#c5d4f2]">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#142347] text-xs font-bold text-white">
@@ -140,7 +143,7 @@ export default async function Ps5Page() {
           <section className="card p-5">
             <h2 className="text-lg font-bold text-white">Din server och streamnyckel</h2>
             <p className="mt-2 text-sm leading-6 text-[#c5d4f2]">
-              Logga in för att se din WHIP-server och privata sändningstoken.
+              Logga in för att se din RTMPS-server och privata streamingnyckel.
             </p>
             <Link href="/logga-in?next=/ps5" className="btn-primary mt-4">
               Logga in
@@ -156,10 +159,17 @@ export default async function Ps5Page() {
               Skapa kanal
             </Link>
           </section>
-        ) : whipUrl && obsToken ? (
-          <ObsPanel whipUrl={whipUrl} token={obsToken} />
+        ) : serverUrl && channel.streamKey ? (
+          <ObsPanel
+            serverUrl={serverUrl}
+            streamKey={channel.streamKey}
+            rotateAction={rotateKeyAction}
+            returnTo="/ps5"
+            whipUrl={whipUrl}
+            whipToken={obsToken}
+          />
         ) : (
-          <p className="text-sm text-[#8ea2cc]">LiveKit är inte konfigurerat, så OBS kan inte anslutas än.</p>
+          <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>
         )}
       </div>
 
@@ -196,7 +206,7 @@ export default async function Ps5Page() {
       </div>
 
       <p className="mt-10 text-sm leading-6 text-[#8ea2cc]">
-        Samma WHIP-server och token används när du sänder från datorn utan PS5. De finns i{" "}
+        Samma server och streamingnyckel används när du sänder från datorn utan PS5. De finns i{" "}
         <Link href="/studio" className="font-semibold text-white underline">
           studion
         </Link>

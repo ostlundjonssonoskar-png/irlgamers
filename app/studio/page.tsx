@@ -10,6 +10,7 @@ import { getReceivedBuyers } from "@/lib/buyers";
 import { ensureChannelForUser, followerCount, listCategories } from "@/lib/channels";
 import { followerLabel, viewerLabel } from "@/lib/copy";
 import { hasDatabaseUrl } from "@/lib/db";
+import { liveRtmpUrl } from "@/lib/live-config";
 import { createLivekitToken, livekitConfigured, livekitWhipUrl } from "@/lib/livekit";
 import {
   getChannelMonetization,
@@ -17,7 +18,7 @@ import {
   getEligibilityProgress,
 } from "@/lib/monetization";
 import { blobUploadsEnabled } from "@/lib/urls";
-import { updateChannelAction, updateChannelProfileAction } from "./actions";
+import { rotateKeyAction, updateChannelAction, updateChannelProfileAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,7 @@ export default async function StudioPage({
     ]);
   const applyError = params.ansokan;
 
+  const serverUrl = liveRtmpUrl();
   const whipUrl = livekitWhipUrl();
   const obsToken = livekitConfigured()
     ? await createLivekitToken({
@@ -146,10 +148,16 @@ export default async function StudioPage({
         action={updateChannelProfileAction}
       />
 
-      {whipUrl && obsToken ? (
-        <ObsPanel whipUrl={whipUrl} token={obsToken} />
+      {serverUrl && channel.streamKey ? (
+        <ObsPanel
+          serverUrl={serverUrl}
+          streamKey={channel.streamKey}
+          rotateAction={rotateKeyAction}
+          whipUrl={whipUrl}
+          whipToken={obsToken}
+        />
       ) : (
-        <p className="text-sm text-[#8ea2cc]">LiveKit är inte konfigurerat, så OBS kan inte anslutas än.</p>
+        <p className="text-sm text-[#8ea2cc]">Streamingnyckeln kan inte visas just nu.</p>
       )}
 
       <BrowserBroadcast slug={channel.slug} />

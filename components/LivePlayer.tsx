@@ -6,6 +6,7 @@ import { Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 type LivePlayerProps = {
   slug: string;
   live: boolean;
+  hlsSrc?: string | null;
 };
 
 type TokenResponse = {
@@ -25,7 +26,20 @@ function playbackError(error: unknown, fallback?: string): string {
   return "Sändningen kunde inte spelas upp.";
 }
 
-export function LivePlayer({ slug, live }: LivePlayerProps) {
+async function hlsPlaylistReady(src: string): Promise<boolean> {
+  try {
+    const response = await fetch(src, { cache: "no-store" });
+    if (!response.ok) {
+      return false;
+    }
+    const body = await response.text();
+    return body.includes("#EXTM3U");
+  } catch {
+    return false;
+  }
+}
+
+export function LivePlayer({ slug, live, hlsSrc }: LivePlayerProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const roomRef = useRef<Room | null>(null);
@@ -39,6 +53,7 @@ export function LivePlayer({ slug, live }: LivePlayerProps) {
     }
 
     let cancelled = false;
+    let hls: { destroy: () => void } | null = null;
     const room = new Room({ adaptiveStream: true, dynacast: true });
     roomRef.current = room;
 
@@ -49,6 +64,46 @@ export function LivePlayer({ slug, live }: LivePlayerProps) {
       track.attach(video);
     }
 
+    async function playHls() {
+      if (!video || !hlsSrc || cancelled) {
+        return false;
+      }
+      const Hls = (await import("hls.js")).default;
+      if (cancelled) {
+        return false;
+      }
+      video.muted = true;
+      if (Hls.isSupported()) {
+        const instance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          xhrSetup(xhr) {
+            xhr.withCredentials = false;
+          },
+        });
+        hls = instance;
+        instance.loadSource(hlsSrc);
+        instance.attachMedia(video);
+        instance.on(Hls.Events.MANIFEST_PARSED, () => {
+          void video.play().catch(() => undefined);
+        });
+        instance.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal && !cancelled) {
+            setError("Sändningen kunde inte spelas upp.");
+          }
+        });
+        await video.play().catch(() => undefined);
+        return true;
+      }
+      if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = hlsSrc;
+        await video.play().catch(() => undefined);
+        return true;
+      }
+      setError("Den här enheten kan inte spela upp sändningen.");
+      return false;
+    }
+
     room.on(RoomEvent.TrackSubscribed, (track) => attach(track));
     room.on(RoomEvent.Disconnected, () => {
       if (!cancelled) {
@@ -56,47 +111,59 @@ export function LivePlayer({ slug, live }: LivePlayerProps) {
       }
     });
 
+    async function startLivekit() {
+      const response = await fetch("/api/livekit/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, role: "subscribe" }),
+      });
+      const data = (await response.json().catch(() => null)) as TokenResponse | null;
+      if (!response.ok || !data?.url || !data.token) {
+        throw new Error(data?.error ?? "Sändningen kunde inte spelas upp.");
+      }
+      await room.connect(data.url, data.token);
+      if (cancelled) {
+        await room.disconnect();
+        return;
+      }
+      room.remoteParticipants.forEach((participant) => {
+        participant.trackPublications.forEach((publication) => {
+          if (publication.track) {
+            attach(publication.track);
+          }
+        });
+      });
+      await video?.play().catch(() => undefined);
+    }
+
     async function start() {
       setError("");
       try {
-        const response = await fetch("/api/livekit/token", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, role: "subscribe" }),
-        });
-        const data = (await response.json().catch(() => null)) as TokenResponse | null;
-        if (!response.ok || !data?.url || !data.token) {
-          setError(playbackError(null, data?.error ?? "Sändningen kunde inte spelas upp."));
+        if (hlsSrc && (await hlsPlaylistReady(hlsSrc))) {
+          await playHls();
           return;
         }
-        await room.connect(data.url, data.token);
-        if (cancelled) {
-          await room.disconnect();
-          return;
-        }
-        room.remoteParticipants.forEach((participant) => {
-          participant.trackPublications.forEach((publication) => {
-            if (publication.track) {
-              attach(publication.track);
-            }
-          });
-        });
-        await video?.play().catch(() => undefined);
+        await startLivekit();
       } catch (connectError) {
-        if (!cancelled) {
-          setError(playbackError(connectError));
+        if (cancelled) {
+          return;
         }
+        if (hlsSrc && (await playHls())) {
+          return;
+        }
+        setError(playbackError(connectError));
       }
     }
 
     void start();
     return () => {
       cancelled = true;
+      hls?.destroy();
       room.removeAllListeners();
       void room.disconnect();
       roomRef.current = null;
     };
-  }, [slug, live]);
+  }, [slug, live, hlsSrc]);
 
   useEffect(() => {
     function syncFullscreen() {

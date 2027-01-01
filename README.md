@@ -44,9 +44,9 @@ Bygget fungerar även om databas-, Stripe- eller mediaservervariabler saknas. Ut
 
 ## Mediaserver
 
-Livesändning går via LiveKit. Sajten skapar kortlivade tokens på servern. Bara kanalägaren får en token som kan publicera. Tittare, även utloggade, får en token som bara kan ta emot.
+Webbläsare och tittare använder LiveKit. Sajten skapar kortlivade tokens på servern. Bara kanalägaren får en token som kan publicera. Tittare, även utloggade, får en token som bara kan ta emot. OBS och Android kan sända med RTMPS till den befintliga mediaservern.
 
-OBS och PS5 använder WHIP mot `LIVEKIT_URL` med sökvägen `/whip/v1` och en bearer-token. Det undviker LiveKit Ingress och dess omkodning.
+OBS och PS5 använder tjänsten Anpassad (Custom) med RTMPS-servern `rtmps://ingest.irlgamers.se:1936/live` och kontots egen streamingnyckel. WHIP mot `LIVEKIT_URL` med sökvägen `/whip/v1` finns kvar som valfritt alternativ.
 
 Registrera webhook-adressen `https://www.irlgamers.se/api/livekit/webhook` i LiveKit så att live-status uppdateras när en sändare kopplar ner. Sajten frågar också LiveKit när sidor visas, så status stämmer även innan webhooken är registrerad.
 
