@@ -9,6 +9,7 @@ const DEFAULT_COVERS: Record<string, string> = {
   "league-of-legends": "/covers/league-of-legends.jpg",
   "ea-fc": "/covers/ea-fc.jpg",
   rust: "/covers/rust.jpg",
+  fivem: "/covers/fivem.jpg",
 };
 
 export function defaultCategoryCover(slug: string): string | null {
